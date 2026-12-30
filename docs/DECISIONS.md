@@ -10,6 +10,12 @@
 | The server decides everything | A modified browser must not see roles or cross walls |
 | No Redis: the rooms live in memory and Postgres keeps a copy | Only three containers for now. It asks for a single backend process |
 | A lease with an epoch in `live.rooms` | After a deployment, the old process cannot write over the new one |
+| Each room is one task with one queue and one clock | Two messages of a room never compete, and a slow room does not stop the others |
+| The match is saved before telling a phase, a replacement, an elimination or a result | What somebody has seen never changes after a restart. The rest is copied every 2 seconds, so a restart can lose that much walking or chat |
+| Without Postgres, the match waits at the next of those facts, for 5 minutes at most | Going on could tell something that a restart would undo |
+| After a restart, the match continues where it stood | Nobody loses time of a phase because of a deployment |
+| A saved match of another version that cannot be read closes its room | The state only lives for minutes, so it has no migrations |
+| The first message of each connection is whole | Repeating what was missed would need a history of each player |
 | The health check does not ask Postgres | A failure of the database must not end the games in memory |
 | Personal data in `live`, results in `game` | One is deleted with the room, and the other one is kept without names |
 | OpenRouter behind `LlmProvider` | Changing the provider means a new adapter and other variables |
@@ -25,6 +31,17 @@
 | Wrong keys and new rooms are limited by network address, in memory | A guest can drop the cookie to start again, and there is a single process. The limits are wide because friends share a network |
 | The cookie always asks for HTTPS | Browsers also accept it in `http://localhost`, so there is no setting that could be wrong in production. Safari may refuse it there |
 | Other ports than `groot` | Both can run at the same time |
+
+## How a replacement stays hidden
+
+- The AI walks with the habits that the person showed in that match: how long
+  they rest, how often they go to a stop and how often they repair.
+- It decides from the view of its character, and stays still while it writes.
+- It never asks for the meeting, because that would draw attention to it.
+- When the replaced person leaves or loses the connection, the others receive
+  nothing: the character goes on.
+- After a restart, the AI keeps its persona and its calls, but forgets whom it
+  had seen before.
 
 ## Rules that the owner chose
 
@@ -51,5 +68,13 @@ them like this, and each one is easy to change:
 - Without AIs, the clue changes in the meeting that announces the elimination,
   because an earlier change would reveal the moment.
 - Walking a tile takes 250 ms.
+- Votes and results last their whole time. Ending when everybody has voted would
+  tell how many can vote.
+- Whoever is away for 60 seconds leaves the match. After a restart, the 60
+  seconds start again.
+- A rematch goes back to the waiting room, with the same seats, link and
+  interviews, and a new code. The host asks for it, or anybody if the host is
+  not connected.
+- A room is deleted 10 minutes after its match ends.
 
 The durations and the lives come from estimates, not from real matches.

@@ -7,9 +7,8 @@ friends shares a station with an impostor, who is one of them, and with an AI
 that takes the place of somebody and writes like that person. The group wins by
 finding every enemy.
 
-This is the base of the project: the parts start and talk to each other, and the
-contracts are written, but there is no game yet. [PLAN.md](docs/PLAN.md) says
-what comes next, and [DECISIONS.md](docs/DECISIONS.md) why it is made this way.
+The server plays whole matches, with reconnection and with its AI, and the page
+is being connected to it. [PLAN.md](docs/PLAN.md) says what comes next, and [DECISIONS.md](docs/DECISIONS.md) why it is made this way.
 
 ## Usage
 
@@ -69,6 +68,16 @@ language, the style, the types and the tests:
 
 ```sh
 docker compose run --rm checks
+```
+
+Play a whole match against the running app, with several players at once. It
+takes from 10 to 17 minutes, and asks for the model like any match: use
+`LLM_PROVIDER=simulated`. Restart the backend in the middle to see everybody
+come back:
+
+```sh
+docker compose run --rm --no-deps backend python -m tests.play_match --players 5
+docker compose restart backend
 ```
 
 Fix the format and write the types of the page before checking:
