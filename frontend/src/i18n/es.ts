@@ -6,6 +6,288 @@ export const ES = {
   language: 'Idioma',
   motto: 'Un amigo te está mintiendo. Otro ya no es tu amigo.',
   connecting: 'Conectando con la estación…',
-  ready: 'La estación está lista.',
-  unavailable: 'La estación no responde. Intenta de nuevo en un momento.',
+  stationUnavailable:
+    'La estación no responde. Intenta de nuevo en un momento.',
+  demo: 'Demostración: los demás jugadores son de prueba.',
+  scenes: 'Pantallas de prueba',
+
+  // Name what appears in many screens.
+  openHelp: 'Ayuda y ajustes',
+  you: 'Tú',
+  yourLives: (n: number, max: number): string => `Tus vidas: ${n} de ${max}`,
+  nobody: 'Nadie',
+  ai: 'IA',
+  crew: 'TRIPULANTE',
+  impostor: 'IMPOSTOR',
+  back: 'VOLVER',
+  continue: 'CONTINUAR',
+  zones: {
+    hallway: 'Pasillo',
+    laboratory: 'Laboratorio',
+    kitchen: 'Cocina',
+    engines: 'Motores',
+    storage: 'Bodega',
+  },
+
+  // Welcome the players.
+  createRoom: 'CREAR SALA',
+  roomCode: 'Código de sala',
+  code: 'CÓDIGO',
+  join: 'ENTRAR',
+  howToPlay: 'Cómo se juega',
+
+  // Configure the room.
+  setupTitle: 'CONFIGURA TU SALA',
+  aiInGame: 'IA en la partida',
+  withoutAi: 'SIN IA',
+  withAi: 'CON IA',
+  aiHint: 'Ocupa el lugar de un jugador y escribe como él.',
+  livesPerPlayer: 'Vidas por jugador',
+  livesHint: 'Pierdes una si votas por alguien y el grupo lo acusa por error.',
+  yourGame: 'Así queda la partida',
+  enemies: 'Enemigos',
+  players: 'Jugadores',
+  rounds: 'Rondas',
+  playersRange: '4 a 8',
+  onlyImpostor: '1 impostor',
+  onlyAi: '1 IA, sin impostor',
+  bothEnemies: '1 impostor y 1 IA',
+  noteWithoutAi: 'Sin IA no hay entrevista ni reemplazos.',
+  noteWithAi:
+    'Con 4 jugadores va la IA sola, en 3 rondas. Con 5 o más se suma el ' +
+    'impostor.',
+  save: 'GUARDAR',
+
+  // Warn before asking for anything.
+  noticeTitle: 'ANTES DE JUGAR',
+  noticeAi:
+    'En esta partida, una IA puede hacerse pasar por alguien del grupo. ' +
+    'También por ti.',
+  dataTitle: 'Qué pasa con lo que escribes',
+  dataSent:
+    'Si la IA te reemplaza, tus respuestas y lo que se escriba cerca de tu ' +
+    'personaje se envían a OpenRouter y al proveedor del modelo, hoy Google.',
+  dataDeleted:
+    'Nosotros las borramos al cerrar la sala. El proveedor puede ' +
+    'conservarlas unas semanas.',
+  dataPrivate: 'No escribas nada privado.',
+  yourName: 'Tu nombre en el juego',
+  accept: 'Tengo 18 años o más y acepto que mis respuestas se usen así.',
+
+  // Interview the player.
+  aiIntroduction: 'Soy la IA. Quiero aprender a escribir como tú.',
+  questions: [
+    'Cuéntame qué hiciste hoy, como se lo escribirías a un amigo',
+    '¿Qué te saca de quicio?',
+    '¿Qué palabra o frase repites siempre?',
+    '¿Qué opinión tuya nadie comparte?',
+  ],
+  questionOf: (n: number, total: number): string => `Pregunta ${n} de ${total}`,
+  writeAsInChat: 'Escribe como en el chat del grupo',
+  interviewHint:
+    'Responde en el idioma en que chateas con tus amigos. No tiene que ser ' +
+    'el de los menús.',
+  next: 'SIGUIENTE',
+
+  // Wait for the others.
+  lobbyTitle: 'SALA DE ESPERA',
+  copyLink: 'Copiar link',
+  linkCopied: 'Copiado',
+  host: 'Creó la sala',
+  ready: 'Ya está',
+  writing: 'Escribiendo',
+  change: 'Cambiar',
+  livesSummary: (n: number): string =>
+    n === 1 ? '1 vida por jugador' : `${n} vidas por jugador`,
+  missingPlayers: (n: number): string =>
+    n === 1 ? 'Falta 1 jugador para empezar.' : `Faltan ${n} jugadores.`,
+  missingInterview: (name: string): string =>
+    `Falta que ${name} termine la entrevista.`,
+  missingInterviews: (n: number): string => `Faltan ${n} entrevistas.`,
+  allReady: 'Ya pueden empezar.',
+  start: 'EMPEZAR',
+  onlyHostChanges: 'Solo quien creó la sala puede cambiar esto.',
+  hostStarts: (name: string): string =>
+    `${name} empieza la partida cuando estén todos.`,
+  leaveRoom: 'Salir de la sala',
+
+  // Explain that there is no AI available.
+  quotaDayTitle: 'HOY YA NO QUEDA IA',
+  quotaDay: 'El cupo de hoy no alcanza para otra partida con IA.',
+  quotaDayUntil: (time: string): string => `A las ${time} se renueva el cupo.`,
+  quotaPaceTitle: 'LA IA ESTÁ OCUPADA',
+  quotaPace: 'Hay varias partidas a la vez y ahora no cabe otra con IA.',
+  quotaPaceUntil: (time: string): string => `Prueba otra vez en ${time}.`,
+  quotaPaceOver: 'Ya puedes probar otra vez.',
+  nothingLost: 'Tu sala y las entrevistas siguen guardadas.',
+  playWithoutAi: 'JUGAR SIN IA',
+  waitInRoom: 'ESPERAR EN LA SALA',
+
+  // Reveal the role.
+  youAre: 'Eres',
+  understood: 'ENTENDIDO',
+  crewGoalBoth: (rounds: number): string =>
+    `Descubre al impostor y a la IA antes de que acabe la ronda ${rounds}.`,
+  crewGoalImpostor: (rounds: number): string =>
+    `Descubre al impostor antes de que acabe la ronda ${rounds}.`,
+  crewGoalAi: (rounds: number): string =>
+    `Descubre a la IA antes de que acabe la ronda ${rounds}.`,
+  impostorGoalBoth: (rounds: number): string =>
+    `Llega a la ronda ${rounds} sin que te expulsen. La IA no es tu aliada.`,
+  impostorGoalAlone: (rounds: number): string =>
+    `Llega a la ronda ${rounds} sin que te expulsen.`,
+  impostorDoes: 'Humano. Sabotea y elimina.',
+  aiDoes: 'Ocupa el lugar de otro y escribe como él.',
+  crewDoes: 'Repara, conversa y vota.',
+
+  // Walk on the map.
+  round: (n: number, total: number): string => `RONDA ${n}/${total}`,
+  repairs: 'Reparaciones',
+  repairsDone: (n: number, goal: number): string => `${n} de ${goal}`,
+  mapLabel: 'Mapa: toca una baldosa o usa las flechas para caminar',
+  nobodyHere: 'Nadie más aquí',
+  aloneWith: (name: string): string => `A solas con ${name}`,
+  withTwo: (first: string, second: string): string =>
+    `Con ${first} y ${second}`,
+  withMore: (first: string, second: string): string =>
+    `Con ${first}, ${second} y más`,
+  talk: 'HABLAR',
+  repair: 'REPARAR',
+  repairing: (seconds: number): string => `QUIETO ${seconds}`,
+  repaired: 'LISTO',
+  meeting: 'REUNIÓN',
+  meetingAsked: 'PEDIDA',
+  sabotaged: (zone: string): string => `Sabotearon: ${zone}. Se pierden 2.`,
+  clueAi: (zone: string): string =>
+    `Pista: la IA tomó a su víctima en ${zone}.`,
+  clueElimination: (zone: string): string =>
+    `Pista: la última eliminación fue en ${zone}.`,
+
+  // Talk in a room.
+  youAreAloneWith: (name: string): string => `Estás a solas con ${name}`,
+  message: 'Mensaje',
+  type: 'Escribe...',
+  send: 'Enviar',
+  leave: 'SALIR',
+  youAreImpostor: 'ERES EL IMPOSTOR',
+  impostorTip: 'Si pareces robot, quizá gasten el voto de IA en ti.',
+  sabotage: 'SABOTEAR',
+  eliminate: 'ELIMINAR',
+  oneAction: 'Una acción por ronda. Eliminar se activa desde la ronda 2.',
+  actionUsed: 'Ya usaste tu acción de esta ronda.',
+
+  // Meet, vote and count.
+  wasEliminated: (names: string): string => `Eliminaron a ${names}.`,
+  accuse: 'Acusa o defiéndete...',
+  voteIn: (time: string): string => `VOTOS EN ${time}`,
+  oneVoteTitle: 'TU VOTO',
+  twoVotesTitle: 'DOS VOTOS',
+  whoIsImpostor: '¿Quién es el impostor?',
+  whoIsAi: '¿Quién es la IA?',
+  voteHint:
+    'Se acusa a alguien si al menos la mitad vota por su nombre. Si no era, ' +
+    'quienes votaron por él pierden una vida.',
+  confirm: 'CONFIRMAR',
+  voteSaved: 'VOTO GUARDADO',
+  noLivesTitle: 'SIN VIDAS',
+  cannotVote: 'Ya no puedes votar.',
+  stillPlaying: 'Sigues en la partida: camina, repara y convence a los demás.',
+  onlyYouKnow: 'Solo tú sabes que no tienes vidas.',
+  resultIn: (time: string): string => `RESULTADO EN ${time}`,
+  resultTitle: 'RESULTADO',
+  continuesIn: (time: string): string => `SIGUE EN ${time}`,
+  wasAi: (name: string): string => `${name} era la IA`,
+  wasAiNext: (name: string): string => `Sale la IA y vuelve ${name} de verdad.`,
+  wasImpostor: (name: string): string => `${name} era el impostor`,
+  wasImpostorNext: (name: string): string => `${name} sale de la partida.`,
+  isNotAi: (name: string): string => `${name} no es la IA`,
+  isNotImpostor: (name: string): string => `${name} no es el impostor`,
+  nobodyLeaves: 'Nadie sale por este voto.',
+  noAccusationImpostor: 'Nadie fue acusado de impostor',
+  noAccusationAi: 'Nadie fue acusado de IA',
+  noAccusationNext: 'No hubo mayoría. Nadie pierde vidas.',
+  votesOf: (n: number, total: number): string => `${n} de ${total} votos`,
+  lifeLost: (left: number): string =>
+    left === 0
+      ? 'Pierdes tu última vida. Ya no votas.'
+      : `Pierdes una vida. Te ${left === 1 ? 'queda' : 'quedan'} ${left}.`,
+  livesKept: 'Conservas tus vidas.',
+  onlyYouSee: 'Solo tú ves esto.',
+
+  // Watch after leaving the match.
+  replacedTitle: 'LA IA TOMÓ TU LUGAR',
+  replacedText: 'Ahora escribe por ti. Si la expulsan, vuelves a jugar.',
+  eliminatedTitle: 'TE ELIMINARON',
+  eliminatedText: 'Ya no vuelves a esta partida, pero puedes verlo todo.',
+  expelledTitle: 'TE EXPULSARON',
+  whatCharacterSees: 'Lo que ve tu personaje',
+  whatHappens: 'Lo que pasa en la estación',
+  nothingYet: 'Todavía nadie ha hablado.',
+  asAi: (name: string): string => `${name} (IA)`,
+  predict: 'Predice: ¿a quién van a acusar?',
+  hits: (n: number): string => `Aciertos: ${n}`,
+  keepSecret: 'No se lo cuentes a nadie. No puedes escribirles a los vivos.',
+
+  // End the match.
+  crewWins: 'GANA LA TRIPULACIÓN',
+  impostorWins: 'GANA EL IMPOSTOR',
+  aiWins: 'GANA LA IA',
+  bothWin: 'GANAN LOS DOS ENEMIGOS',
+  nobodyWins: 'NADIE GANA',
+  wasTheAi: 'ERA LA IA',
+  expelledIn: (round: number): string => `Expulsión: ronda ${round}`,
+  neverFound: 'Nadie lo descubrió',
+  leftBefore: 'Se fue antes del final',
+  whatAiWrote: (name: string): string => `Lo que la IA escribió como ${name}`,
+  replacedIn: (name: string, round: number): string =>
+    `Reemplazó a ${name} en la ronda ${round}.`,
+  rematch: 'REVANCHA',
+  share: 'COMPARTIR',
+  shared: 'COPIADO',
+
+  // Help at any moment.
+  helpTitle: 'AYUDA Y AJUSTES',
+  gameGoesOn: 'La partida sigue',
+  languageHint:
+    'Solo cambia para ti. Los mensajes de los demás se ven como los ' +
+    'escribieron.',
+  manual: 'Manual del juego',
+  videos: 'Videos cortos',
+  comingSoon: 'Muy pronto estará aquí.',
+  sound: 'Sonido',
+  on: 'SÍ',
+  off: 'NO',
+  privacy: 'Qué pasa con mis datos',
+  leaveGame: 'Salir de la partida',
+  leaveForSure: '¿Seguro? Toca otra vez para salir',
+  backToGame: 'VOLVER AL JUEGO',
+  offlineTitle: 'SIN CONEXIÓN',
+  offlineReturning: 'Estamos volviendo a tu lugar.',
+  offlineStill: 'Tu personaje se queda quieto. Tienes 60 segundos para volver.',
+  offlineSecret: 'Nadie más ve este aviso.',
+  retry: 'REINTENTAR',
+
+  // Explain the codes of the server.
+  problems: {
+    invalid_request: 'Revisa los datos e intenta de nuevo.',
+    no_session: 'Ya no tienes lugar en una sala. Entra otra vez.',
+    room_not_found: 'No existe una sala con ese código.',
+    room_full: 'La sala está llena.',
+    already_seated: 'Ya estás en una sala.',
+    name_taken: 'Alguien ya usa ese nombre. Elige otro.',
+    not_host: 'Solo quien creó la sala puede hacer esto.',
+    not_ready: 'Aún falta alguien por estar listo.',
+    invalid_options: 'Esas opciones no sirven con estos jugadores.',
+    too_many_attempts: 'Demasiados intentos. Espera un momento.',
+    ai_quota: 'Ahora no hay IA disponible.',
+    match_started: 'La partida ya empezó.',
+    unavailable: 'El servidor no está disponible. Intenta en un momento.',
+  },
+  rejections: {
+    invalid_message: 'Eso no se pudo enviar.',
+    not_allowed: 'Ahora no puedes hacer eso.',
+    wrong_phase: 'Ya pasó el momento de hacer eso.',
+    unreachable: 'No se puede llegar allí.',
+    too_fast: 'Muy rápido. Espera un segundo.',
+  },
 };

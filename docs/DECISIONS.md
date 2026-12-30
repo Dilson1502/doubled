@@ -24,6 +24,10 @@
 | The token of a link is computed from the identifier of its room | The server can give the link again to whoever joined with the code, without storing it. The identifier is random and never leaves the server |
 | Wrong keys and new rooms are limited by network address, in memory | A guest can drop the cookie to start again, and there is a single process. The limits are wide because friends share a network |
 | The cookie always asks for HTTPS | Browsers also accept it in `http://localhost`, so there is no setting that could be wrong in production. Safari may refuse it there |
+| The page starts in Spanish only if the browser is in Spanish | English for everybody else, and a button in every screen changes it |
+| The fonts are packages, served by nginx | The page makes no external requests |
+| The screens only know the interface `Game` | The simulated match and the real one use the same screens |
+| The server moves the phases, so those buttons only show the time left | Nobody can end the meeting of the others |
 | Other ports than `groot` | Both can run at the same time |
 | The secrets of the release belong to the repository, not to an environment | The plan of GitHub has no environments for private repositories |
 | Each release copies the settings of the model from GitHub to Railway | The owner fills them in at one place |

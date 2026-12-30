@@ -1,28 +1,234 @@
 /**
- * @file Test the first screen.
+ * @file Test the screens with the simulated game.
  */
 
-import {cleanup, fireEvent, render, screen} from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import {afterEach, beforeEach, expect, test, vi} from 'vitest';
 
 import {App} from '../src/app.tsx';
+import {EN} from '../src/i18n/en.ts';
+import {ES} from '../src/i18n/es.ts';
 import {setLanguage} from '../src/i18n/index.ts';
+import {SimulatedGame} from '../src/simulation/game.ts';
+import {SCENES} from '../src/simulation/scenes.ts';
+import type {SceneName} from '../src/simulation/scenes.ts';
+import {Start} from '../src/start.tsx';
+import {STATION} from './station.ts';
 
-beforeEach(() => setLanguage('es'));
-afterEach(cleanup);
+beforeEach(() => {
+  setLanguage('es');
+  history.replaceState(null, '', '/');
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
-test('the language changes without losing what was on screen', async () => {
-  vi.stubGlobal('fetch', async () => Response.json({}));
-  render(<App />);
-  await screen.findByText('La estación está lista.');
-  fireEvent.click(screen.getByRole('button', {name: 'English'}));
-  screen.getByText('The station is ready.');
-  expect(document.documentElement.lang).toBe('en');
-  expect(localStorage.getItem('language')).toBe('en');
+/**
+ * Press the button with a name.
+ * @param name Its text.
+ */
+function press(name: string): void {
+  fireEvent.click(screen.getByRole('button', {name}));
+}
+
+/**
+ * Write in the field with a name.
+ * @param name Its label.
+ * @param value What to write.
+ */
+function write(name: string, value: string): void {
+  fireEvent.change(screen.getByLabelText(name), {target: {value}});
+}
+
+/**
+ * Open one screen.
+ * @param name Name of the screen.
+ * @return The game behind it.
+ */
+function openScene(name: SceneName): SimulatedGame {
+  const game = new SimulatedGame(STATION, name);
+  vi.spyOn(game, 'act');
+  render(<App game={game} startsTalking={name.startsWith('encounter')} />);
+  return game;
+}
+
+test('the page waits for the station and then opens', async () => {
+  vi.stubGlobal('fetch', async () => Response.json(STATION));
+  render(<Start />);
+  screen.getByText(ES.connecting);
+  await screen.findByText(ES.motto);
 });
 
 test('the page says when the server does not answer', async () => {
   vi.stubGlobal('fetch', async () => new Response('', {status: 503}));
-  render(<App />);
-  await screen.findByText(/no responde/);
+  render(<Start />);
+  await screen.findByText(ES.stationUnavailable);
+});
+
+test('a link of a room asks for the name at once', async () => {
+  vi.stubGlobal('fetch', async () => Response.json(STATION));
+  history.replaceState(null, '', '/#join=simulated-room');
+  render(<Start />);
+  await screen.findByText(ES.noticeTitle);
+});
+
+test('the texts have the same keys in both languages', () => {
+  expect(Object.keys(EN)).toEqual(Object.keys(ES));
+});
+
+test.each(Object.keys(SCENES) as SceneName[])(
+  'the screen %s works in both languages',
+  (name) => {
+    // Stop the clock, so that both readings show the same time.
+    vi.useFakeTimers({toFake: ['Date']});
+    openScene(name);
+    const read = () => document.body.textContent;
+    const spanish = read();
+    press('English');
+    expect(read()).not.toBe(spanish);
+    expect(document.documentElement.lang).toBe('en');
+    press('Español');
+    expect(read()).toBe(spanish);
+  },
+);
+
+test('a player goes from the first screen to the waiting room', () => {
+  render(<App game={new SimulatedGame(STATION)} />);
+  press(ES.createRoom);
+  press(ES.save);
+  const next = screen.getByRole('button', {name: ES.continue});
+  expect(next).toHaveProperty('disabled', true);
+  write(ES.yourName, 'Ana');
+  expect(next).toHaveProperty('disabled', true);
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(next);
+  for (const question of ES.questions) {
+    screen.getByText(question);
+    write(ES.writeAsInChat, 'nada');
+    press(ES.next);
+  }
+  screen.getByText(ES.lobbyTitle);
+});
+
+test('without AI there is no interview', () => {
+  render(<App game={new SimulatedGame(STATION)} />);
+  press(ES.createRoom);
+  press(ES.withoutAi);
+  press(ES.save);
+  write(ES.yourName, 'Ana');
+  fireEvent.click(screen.getByRole('checkbox'));
+  press(ES.continue);
+  screen.getByText(ES.lobbyTitle);
+});
+
+test('the lives follow the AI until the host chooses them', () => {
+  render(<App game={new SimulatedGame(STATION)} />);
+  press(ES.createRoom);
+  const isChosen = (n: number) =>
+    screen
+      .getByRole('button', {name: `${ES.livesPerPlayer}: ${n}`})
+      .getAttribute('aria-pressed') === 'true';
+  expect(isChosen(2)).toBe(true);
+  press(ES.withoutAi);
+  expect(isChosen(1)).toBe(true);
+  press(`${ES.livesPerPlayer}: 3`);
+  press(ES.withAi);
+  expect(isChosen(3)).toBe(true);
+});
+
+test('a wrong code explains the problem', () => {
+  render(<App game={new SimulatedGame(STATION)} />);
+  write(ES.roomCode, 'nope!');
+  press(ES.join);
+  write(ES.yourName, 'Ana');
+  fireEvent.click(screen.getByRole('checkbox'));
+  press(ES.continue);
+  screen.getByText(ES.problems.room_not_found);
+});
+
+test('the language and the help keep the draft of a message', () => {
+  openScene('meeting');
+  write(ES.message, 'fue beto');
+  press('English');
+  press(EN.openHelp);
+  screen.getByText(EN.helpTitle);
+  press(EN.backToGame);
+  expect(screen.getByLabelText(EN.message)).toHaveProperty('value', 'fue beto');
+});
+
+test('a message goes to the chat and the draft goes away', () => {
+  openScene('meeting');
+  write(ES.message, 'fue beto');
+  press(ES.send);
+  within(screen.getByRole('log')).getByText('fue beto');
+  expect(screen.getByLabelText(ES.message)).toHaveProperty('value', '');
+});
+
+test('nobody can be accused of both things', () => {
+  const game = openScene('vote');
+  const [impostor, ai] = screen.getAllByRole('button', {name: 'Nico'});
+  if (!impostor || !ai) throw new Error('There are not two panels');
+  fireEvent.click(impostor);
+  fireEvent.click(ai);
+  press(ES.confirm);
+  expect(game.act).toHaveBeenCalledWith({
+    type: 'vote',
+    impostor: null,
+    ai: 'c3',
+  });
+  expect(impostor.getAttribute('aria-pressed')).toBe('false');
+});
+
+test('a match with only the AI asks one question', () => {
+  const game = new SimulatedGame(STATION, 'role_only_ai');
+  render(<App game={game} />);
+  expect(screen.queryByText(ES.impostorDoes)).toBeNull();
+  screen.getByText(ES.crewGoalAi(3));
+});
+
+test('only the impostor sees the actions of the impostor', () => {
+  openScene('encounter');
+  expect(screen.queryByText(ES.sabotage)).toBeNull();
+  expect(screen.queryByText(ES.eliminate)).toBeNull();
+  cleanup();
+  openScene('encounter_impostor');
+  press(ES.sabotage);
+  screen.getByText(ES.actionUsed);
+});
+
+test('a replaced player cannot write', () => {
+  openScene('replaced');
+  expect(screen.queryByRole('textbox')).toBeNull();
+  screen.getByText(ES.asAi('Dani'));
+});
+
+test('the map answers to the arrow keys', () => {
+  const game = openScene('map');
+  const map = screen.getByRole('button', {name: ES.mapLabel});
+  fireEvent.keyDown(map, {key: 'ArrowDown'});
+  expect(game.act).toHaveBeenCalledWith({type: 'move', to: {x: 11, y: 4}});
+});
+
+test('the connection comes back to the same screen', () => {
+  const game = openScene('offline');
+  screen.getByText(ES.offlineTitle);
+  act(() => game.reconnect());
+  expect(screen.queryByText(ES.offlineTitle)).toBeNull();
+});
+
+test('leaving the match asks twice', () => {
+  openScene('map');
+  press(ES.openHelp);
+  press(ES.leaveGame);
+  press(ES.leaveForSure);
+  screen.getByText(ES.motto);
 });
