@@ -76,6 +76,8 @@ export function Encounter({
   const colors = ROOM_COLORS[zone];
   const canEliminate =
     own.can_act && isAlone && round >= FIRST_ROUND_WITH_ELIMINATIONS;
+  const endsAt = match.view.encounter_ends_at_ms;
+  const isOver = endsAt !== null && now + match.clockOffsetMs >= endsAt;
   const isInRoom = zone !== 'hallway';
 
   return (
@@ -85,7 +87,7 @@ export function Encounter({
     >
       <div className="encounter-top">
         <Bar>
-          <Clock match={match} />
+          <Clock match={match} until={endsAt} />
         </Bar>
         <h1 className="title title-18">{texts.zones[zone]}</h1>
         <div className="encounter-people">
@@ -117,7 +119,13 @@ export function Encounter({
           );
         })}
       </ChatLog>
+      {isOver && (
+        <p className="hint encounter-alert" role="status">
+          {texts.encounterOver}
+        </p>
+      )}
       <ChatForm
+        isClosed={isOver}
         placeholder={texts.type}
         onSend={(text) => onAct({type: 'talk', text})}
       />

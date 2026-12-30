@@ -61,12 +61,20 @@ function Entrance({
     game.dismissProblem();
     onStep(HOME);
   };
-  if (step.name === 'home') {
+  // Go home from any step when the room closes.
+  if (step.name === 'home' || problem?.code === 'no_session') {
     return (
       <Home
         isSimulated={isSimulated}
-        onCreate={() => onStep({name: 'setup'})}
-        onJoin={(key) => onStep({name: 'join', key})}
+        problem={problem}
+        onCreate={() => {
+          game.dismissProblem();
+          onStep({name: 'setup'});
+        }}
+        onJoin={(key) => {
+          game.dismissProblem();
+          onStep({name: 'join', key});
+        }}
         onManual={onManual}
       />
     );
@@ -158,8 +166,9 @@ export function App({
   const [step, setStep] = useState(firstStep);
   // Stack them, so that closing the manual goes back to the help.
   const [overlays, setOverlays] = useState<ReadonlyArray<Overlay>>([]);
-  const {isConnected, lobby, match, station} = state;
-  const hasSeat = lobby !== null;
+  const {link, lobby, match, station} = state;
+  const isConnected = link === 'open';
+  const hasSeat = lobby !== null || match !== null;
   const overlay = overlays.at(-1);
 
   useEffect(() => {
@@ -184,7 +193,9 @@ export function App({
         key={match.view.own.character + (match.ending ? ' end' : '')}
         station={station}
         match={match}
-        maxLives={lobby?.options.lives ?? match.view.own.lives}
+        // Show one lost life at least when this page did not see the room.
+        maxLives={lobby?.options.lives ?? Math.max(1, match.view.own.lives)}
+        problem={state.problem}
         startsTalking={startsTalking}
         onAct={game.act}
         onClose={game.closeMatch}
@@ -210,7 +221,13 @@ export function App({
     <HelpContext value={openHelp}>
       {/* Hide it instead of removing it, to keep the drafts and the votes. */}
       <div hidden={overlay !== undefined || !isConnected}>{current}</div>
-      {!isConnected && <Offline match={match} onRetry={game.reconnect} />}
+      {!isConnected && (
+        <Offline
+          match={match}
+          isElsewhere={link === 'elsewhere'}
+          onRetry={game.reconnect}
+        />
+      )}
       {isConnected && overlay === 'help' && (
         <Help
           match={match}

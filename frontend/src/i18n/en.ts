@@ -161,6 +161,8 @@ export const EN: typeof ES = {
   clueElimination: (zone) => `Clue: the last elimination was in: ${zone}.`,
 
   // Talk in a room.
+  encounterOver:
+    'Time is up. Nobody can talk here until someone comes in or leaves.',
   youAreAloneWith: (name) => `You're alone with ${name}`,
   message: 'Message',
   type: 'Type...',
@@ -262,6 +264,9 @@ export const EN: typeof ES = {
   offlineStill: 'Your character stays still. You have 60 seconds to return.',
   offlineSecret: 'Nobody else sees this notice.',
   retry: 'TRY AGAIN',
+  elsewhereTitle: 'OPEN SOMEWHERE ELSE',
+  elsewhere: 'You opened the game in another tab or on another device.',
+  playHere: 'PLAY HERE',
 
   // Explain the codes of the server.
   problems: {

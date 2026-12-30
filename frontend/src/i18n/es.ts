@@ -164,6 +164,8 @@ export const ES = {
     `Pista: la última eliminación fue en ${zone}.`,
 
   // Talk in a room.
+  encounterOver:
+    'Se acabó el tiempo de hablar aquí, hasta que alguien entre o salga.',
   youAreAloneWith: (name: string): string => `Estás a solas con ${name}`,
   message: 'Mensaje',
   type: 'Escribe...',
@@ -266,6 +268,9 @@ export const ES = {
   offlineStill: 'Tu personaje se queda quieto. Tienes 60 segundos para volver.',
   offlineSecret: 'Nadie más ve este aviso.',
   retry: 'REINTENTAR',
+  elsewhereTitle: 'ABIERTO EN OTRO LADO',
+  elsewhere: 'Abriste el juego en otra pestaña o en otro dispositivo.',
+  playHere: 'JUGAR AQUÍ',
 
   // Explain the codes of the server.
   problems: {

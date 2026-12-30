@@ -131,6 +131,7 @@ function startPhase(match: MatchState, event: PhaseStarted): MatchState {
       phase: event.phase,
       round: event.round,
       phase_ends_at_ms: event.ends_at_ms,
+      encounter_ends_at_ms: null,
       repaired_rooms: isNewRound ? [] : match.view.repaired_rooms,
     },
     oldLines: match.view.chat.length,
@@ -226,6 +227,11 @@ function applyToMatch(match: MatchState, event: ServerEvent): MatchState {
     }
     case 'spoke':
       return {...match, view: {...view, chat: [...view.chat, event.line]}};
+    case 'encounter':
+      return {
+        ...match,
+        view: {...view, encounter_ends_at_ms: event.ends_at_ms},
+      };
     case 'repairs':
       return {
         ...match,
@@ -267,7 +273,10 @@ export function applyEvent(
   event: ServerEvent,
   receivedAt: number,
 ): GameState {
-  if (event.type === 'lobby') return {...state, lobby: event.lobby};
+  // Forget the match: the waiting room only arrives before it and after it.
+  if (event.type === 'lobby') {
+    return {...state, lobby: event.lobby, match: null};
+  }
   if (event.type === 'view') {
     return {...state, match: openMatch(event.view, receivedAt, state.match)};
   }

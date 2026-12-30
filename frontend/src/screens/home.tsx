@@ -10,9 +10,11 @@ import {Character} from '../components/character.tsx';
 import {Logo} from '../components/logo.tsx';
 import {Screen} from '../components/screen.tsx';
 import {useLanguage} from '../i18n/index.ts';
+import type {Problem} from '../protocol.ts';
 
 interface Props {
   readonly isSimulated: boolean;
+  readonly problem: Problem | null;
   readonly onCreate: () => void;
   readonly onJoin: (code: string) => void;
   readonly onManual: () => void;
@@ -24,6 +26,7 @@ interface Props {
  */
 export function Home({
   isSimulated,
+  problem,
   onCreate,
   onJoin,
   onManual,
@@ -52,6 +55,11 @@ export function Home({
         <div className="home-floor" />
       </div>
       <div className="stack-20">
+        {problem && (
+          <p className="alert" role="alert">
+            {texts.problems[problem.code]}
+          </p>
+        )}
         <Button onPress={onCreate}>{texts.createRoom}</Button>
         <form className="home-join" onSubmit={join}>
           <input

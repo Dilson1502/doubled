@@ -8,7 +8,7 @@ import type {ReactElement} from 'react';
 
 import type {RepairStart} from '../components/repair_button.tsx';
 import {useLanguage} from '../i18n/index.ts';
-import type {Station} from '../protocol.ts';
+import type {Problem, Station} from '../protocol.ts';
 import type {ActionBody, MatchState} from '../services/game.ts';
 import {playTone} from '../services/sound.ts';
 import {Encounter} from './encounter.tsx';
@@ -46,6 +46,7 @@ interface Props {
   readonly station: Station;
   readonly match: MatchState;
   readonly maxLives: number;
+  readonly problem: Problem | null;
   readonly startsTalking: boolean;
   readonly onAct: (action: ActionBody) => void;
   readonly onClose: () => void;
@@ -59,6 +60,7 @@ export function Match({
   station,
   match,
   maxLives,
+  problem,
   startsTalking,
   onAct,
   onClose,
@@ -82,7 +84,14 @@ export function Match({
   let news = texts.round(round, match.view.rounds);
   if (match.ending) {
     const {ending} = match;
-    screen = <Ending match={match} ending={ending} onRematch={onClose} />;
+    screen = (
+      <Ending
+        match={match}
+        ending={ending}
+        problem={problem}
+        onRematch={onClose}
+      />
+    );
     news = '';
   } else if (own.standing !== 'playing') {
     screen = <Ghost match={match} onAct={onAct} />;

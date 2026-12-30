@@ -12,10 +12,13 @@ import {Screen} from './components/screen.tsx';
 import {useLanguage} from './i18n/index.ts';
 import type {Station} from './protocol.ts';
 import type {Game} from './services/game.ts';
+import {OnlineGame} from './services/online_game.ts';
 import {SimulatedGame} from './simulation/game.ts';
 import {SCENES, isScene} from './simulation/scenes.ts';
 
 const LIST = 'list';
+/** Play against invented people, without a server. */
+const DEMO = 'demo';
 const INVITATION = '#join=';
 
 /**
@@ -68,10 +71,16 @@ export function Start(): ReactElement {
 
   useEffect(() => {
     const controller = new AbortController();
-    const open = (station: Station) => {
+    const open = async (station: Station) => {
       const name = scene !== null && isScene(scene) ? scene : null;
-      // Put here the game of the real server when it exists.
-      setGame(new SimulatedGame(station, name));
+      if (name || scene === DEMO) {
+        setGame(new SimulatedGame(station, name));
+        return;
+      }
+      const online = new OnlineGame(station);
+      await online.resume();
+      if (controller.signal.aborted) online.stop();
+      else setGame(online);
     };
     fetchStation(controller.signal).then(open, () => {
       if (!controller.signal.aborted) setFailed(true);

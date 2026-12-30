@@ -3,10 +3,10 @@
  * simulation of this browser or the real server.
  */
 
+import type {ActionBody} from '../clients/connection.ts';
 import type {
   ActionRejected,
   CharacterWalked,
-  ClientAction,
   Language,
   LobbyView,
   MatchEnded,
@@ -18,11 +18,10 @@ import type {
   VotesCounted,
 } from '../protocol.ts';
 
-/** Leave out what the connection adds to each action. */
-type WithoutHeader<T> = T extends unknown ? Omit<T, 'v' | 'id'> : never;
+export type {ActionBody};
 
-/** Hold an action before the connection numbers it. */
-export type ActionBody = WithoutHeader<ClientAction>;
+/** Say whether the server is there, or this player plays in another place. */
+export type Link = 'open' | 'lost' | 'elsewhere';
 
 /** Hold what this browser knows about a match. */
 export interface MatchState {
@@ -46,7 +45,7 @@ export interface MatchState {
 /** Hold everything that the screens draw. */
 export interface GameState {
   readonly isSimulated: boolean;
-  readonly isConnected: boolean;
+  readonly link: Link;
   readonly station: Station | null;
   readonly inviteToken: string | null;
   readonly lobby: LobbyView | null;
@@ -71,14 +70,14 @@ export interface Game {
   readonly act: (action: ActionBody) => void;
   readonly reconnect: () => void;
   readonly dismissProblem: () => void;
-  /** Go back to the waiting room after the end of a match. */
+  /** Ask to go back to the waiting room after the end of a match. */
   readonly closeMatch: () => void;
 }
 
 /** Hold the state of a browser that has done nothing yet. */
 export const EMPTY_STATE: GameState = {
   isSimulated: false,
-  isConnected: true,
+  link: 'open',
   station: null,
   inviteToken: null,
   lobby: null,

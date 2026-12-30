@@ -186,12 +186,11 @@ export class SimulatedGame implements Game {
       match: null,
       problem: null,
       inviteToken: null,
-      isConnected: true,
+      link: 'open',
     });
   };
 
-  readonly reconnect: Game['reconnect'] = () =>
-    this.change({isConnected: true});
+  readonly reconnect: Game['reconnect'] = () => this.change({link: 'open'});
 
   readonly dismissProblem: Game['dismissProblem'] = () =>
     this.change({problem: null});

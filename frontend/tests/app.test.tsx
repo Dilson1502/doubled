@@ -61,8 +61,17 @@ function openScene(name: SceneName): SimulatedGame {
   return game;
 }
 
+/** Answer like a server that does not know this browser. */
+function prepareServer(): void {
+  vi.stubGlobal('fetch', async (url: string) =>
+    url.endsWith('/station')
+      ? Response.json(STATION)
+      : Response.json({code: 'no_session', quota: null}, {status: 401}),
+  );
+}
+
 test('the page waits for the station and then opens', async () => {
-  vi.stubGlobal('fetch', async () => Response.json(STATION));
+  prepareServer();
   render(<Start />);
   screen.getByText(ES.connecting);
   await screen.findByText(ES.motto);
@@ -75,7 +84,7 @@ test('the page says when the server does not answer', async () => {
 });
 
 test('a link of a room asks for the name at once', async () => {
-  vi.stubGlobal('fetch', async () => Response.json(STATION));
+  prepareServer();
   history.replaceState(null, '', '/#join=simulated-room');
   render(<Start />);
   await screen.findByText(ES.noticeTitle);
@@ -231,4 +240,29 @@ test('leaving the match asks twice', () => {
   press(ES.leaveGame);
   press(ES.leaveForSure);
   screen.getByText(ES.motto);
+});
+
+test('nobody can talk after the 30 seconds of a conversation', () => {
+  const now = Date.now();
+  const game = new SimulatedGame(STATION, 'encounter');
+  const state = game.getState();
+  if (!state.match) throw new Error('There is no match');
+  const view = {...state.match.view, encounter_ends_at_ms: now - 1000};
+  const over = {...state, match: {...state.match, view}};
+  const frozen = {...game, getState: () => over, act: vi.fn()};
+  render(<App game={frozen} startsTalking />);
+  screen.getByText(ES.encounterOver);
+  expect(screen.getByRole('timer').textContent).toBe('0:00');
+  expect(screen.getByRole('button', {name: ES.send})).toHaveProperty(
+    'disabled',
+    true,
+  );
+});
+
+test('the page says when the game is open somewhere else', () => {
+  const game = openScene('elsewhere');
+  screen.getByText(ES.elsewhereTitle);
+  press(ES.playHere);
+  expect(game.getState().link).toBe('open');
+  expect(screen.queryByText(ES.elsewhereTitle)).toBeNull();
 });
