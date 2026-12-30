@@ -1,0 +1,99 @@
+name: doubled
+
+# Publish every port only on this computer, so that a fixed local password is
+# enough. The values come from .env: see .env.example.
+x-database-url: &database-url
+  DATABASE_URL: "postgresql://doubled:${POSTGRES_PASSWORD:-local}@postgres:5432/doubled"
+
+services:
+  # Store the rooms in play, which expire, and the finished matches.
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: doubled
+      POSTGRES_DB: doubled
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-local}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # Check over TCP: during the first start, the temporary server only
+      # listens on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "doubled"]
+      interval: 3s
+      retries: 20
+
+  # Show the tables of Postgres, which has no port of its own, in a page.
+  adminer:
+    image: adminer:5.4.2
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    ports: ["127.0.0.1:${ADMINER_PORT:-8181}:8080"]
+
+  # Create or update the tables of Postgres and then exit.
+  migrations:
+    build: ./database
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      <<: *database-url
+    volumes:
+      # Let "alembic revision" write the new file in the repository.
+      - ./database/migrations:/app/migrations
+
+  # Run the games. The page reaches it through the frontend; its own port is to
+  # try out the API.
+  backend:
+    build: ./backend
+    depends_on:
+      migrations: {condition: service_completed_successfully}
+    environment:
+      <<: *database-url
+      MAX_AIS_PER_ROOM: "${MAX_AIS_PER_ROOM:-1}"
+      LLM_PROVIDER: "${LLM_PROVIDER:-openrouter}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-https://openrouter.ai/api/v1}"
+      LLM_MODEL: "${LLM_MODEL:-google/gemma-4-26b-a4b-it:free}"
+      LLM_MAX_PER_MINUTE: "${LLM_MAX_PER_MINUTE:-18}"
+      LLM_MAX_PER_DAY: "${LLM_MAX_PER_DAY:-50}"
+      LLM_MAX_PER_AI: "${LLM_MAX_PER_AI:-40}"
+      LLM_API_KEY: "${LLM_API_KEY:-replace-me}"
+    ports: ["127.0.0.1:${BACKEND_PORT:-8100}:8000"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen("http://127.0.0.1:8000/api/v1/health")
+      interval: 5s
+      retries: 10
+
+  # Serve the static site and forward /api, WebSocket included, to the backend.
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend: {condition: service_healthy}
+    ports: ["127.0.0.1:${APP_PORT:-8180}:80"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/api/v1/health"]
+      interval: 5s
+      retries: 10
+
+  # Check the style, types, language and tests of the repository. Only runs on
+  # request: docker compose run --rm checks
+  checks:
+    profiles: [checks]
+    build:
+      context: .
+      dockerfile: scripts/Dockerfile
+    volumes:
+      - .:/repo
+      # Keep the packages of the image instead of the ones of the host.
+      - /repo/frontend/node_modules
+      - checks-cache:/tmp/mypy
+
+volumes:
+  postgres-data:
+  checks-cache:
