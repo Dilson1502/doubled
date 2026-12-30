@@ -21,6 +21,9 @@
 | Without an answer, the AI uses a saved sentence or stays silent | The match goes on when the model fails. A silence is normal in a chat |
 | The server sends codes, not sentences | Each player reads in their language and can change it at any moment |
 | One definition of the messages, in Pydantic | `scripts/generate_types.py` writes the types of the page |
+| The token of a link is computed from the identifier of its room | The server can give the link again to whoever joined with the code, without storing it. The identifier is random and never leaves the server |
+| Wrong keys and new rooms are limited by network address, in memory | A guest can drop the cookie to start again, and there is a single process. The limits are wide because friends share a network |
+| The cookie always asks for HTTPS | Browsers also accept it in `http://localhost`, so there is no setting that could be wrong in production. Safari may refuse it there |
 | Other ports than `groot` | Both can run at the same time |
 
 ## Rules that the owner chose
