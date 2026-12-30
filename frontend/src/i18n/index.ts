@@ -19,11 +19,15 @@ export const LANGUAGES = [
   {id: 'en', name: 'English'},
 ] as const;
 
+/** Hold every text of the page in one language. */
+export type Texts = typeof ES;
+
 const listeners = new Set<() => void>();
 let current = readPreference();
 
 /**
  * Read the language chosen before or, the first time, the one of the browser.
+ * Use English when the browser has another language.
  * @return The language.
  */
 function readPreference(): Language {
@@ -34,7 +38,7 @@ function readPreference(): Language {
     // Ignore it: the browser may block the storage.
   }
   if (saved === 'es' || saved === 'en') return saved;
-  return navigator.language.startsWith('en') ? 'en' : 'es';
+  return navigator.language.startsWith('es') ? 'es' : 'en';
 }
 
 /**
@@ -65,7 +69,7 @@ function subscribe(listener: () => void): () => void {
  * Use the language of this player in a component.
  * @return The language and its texts.
  */
-export function useLanguage(): {language: Language; texts: typeof ES} {
+export function useLanguage(): {language: Language; texts: Texts} {
   const language = useSyncExternalStore(subscribe, () => current);
   return {language, texts: TEXTS[language]};
 }

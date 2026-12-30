@@ -156,6 +156,10 @@ class PlayerView(wire.WireModel):
             elimination. It is empty until the repairs are complete.
         repaired_rooms: Rooms already repaired in this round, which nobody can
             repair again until the next one.
+        encounter_ends_at_ms: When the conversation of the zone of this
+            character ends, or nothing before its first line and outside of the
+            map. After that time nobody there can talk until somebody comes or
+            goes.
         votes: Enemies that the group still votes for. One leaves the list when
             the group finds it, so a browser that comes back knows what to ask.
         own: What only this player knows.
@@ -174,6 +178,7 @@ class PlayerView(wire.WireModel):
     repairs_goal: int
     clue: names.Zone | None
     repaired_rooms: tuple[names.Room, ...]
+    encounter_ends_at_ms: int | None = None
     votes: tuple[names.EnemyRole, ...]
     own: Secrets
     characters: tuple[PublicCharacter, ...]
