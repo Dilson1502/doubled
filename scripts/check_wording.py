@@ -39,7 +39,8 @@ _VERBS = frozenset(
         shift shorten show shrink shuffle simplify skip solve sort speak spend
         split spread standardize start stop store style submit subscribe
         subtract sum summarize swap act advance bring deal delay expel number
-        play receive resolve simulate undo
+        play receive resolve simulate undo attend cancel continue disconnect
+        filter finish limit listen lose notice refresh resume stand weigh
         take talk tell test title train transform translate treat turn update
         use validate vote wait walk warn weight write
         """,
