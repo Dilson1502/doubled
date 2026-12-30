@@ -402,6 +402,8 @@ class Browser:
                 self._walks[character] = event
             case events.CharacterSpoke(line=line):
                 self._view["chat"] = (*self._view["chat"], line)
+            case events.EncounterChanged():
+                self._view["encounter_ends_at_ms"] = event.ends_at_ms
             case events.RepairsChanged():
                 self._view["repairs"] = event.repairs
                 self._view["clue"] = event.clue

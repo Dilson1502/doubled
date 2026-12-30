@@ -82,6 +82,16 @@ language, the style, the types and the tests:
 docker compose run --rm checks
 ```
 
+Play a whole match against the running app, with several players at once. It
+takes from 10 to 17 minutes, and asks for the model like any match: use
+`LLM_PROVIDER=simulated`. Restart the backend in the middle to see everybody
+come back:
+
+```sh
+docker compose run --rm --no-deps backend python -m tests.play_match --players 5
+docker compose restart backend
+```
+
 Fix the format and write the types of the page before checking:
 
 ```sh

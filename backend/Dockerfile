@@ -12,6 +12,7 @@ COPY tests/ tests/
 USER nobody
 EXPOSE 8000
 # Keep no access log: the invitation of a room travels in addresses. Run one
-# process only: the rooms that are being played live in its memory.
+# process only: the rooms that are being played live in its memory. Refuse at
+# once the messages that are much longer than a valid one.
 CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", \
-     "--no-access-log"]
+     "--no-access-log", "--ws-max-size", "16384"]

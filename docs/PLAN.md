@@ -37,13 +37,15 @@ base is merged. Only the pieces of the same step run at the same time.
   link of a room is `/#join=TOKEN`, so that the token never reaches the server in
   an address.
 
-To use the AI, F creates one of each per process, with `app.state.pool`: the
-provider of `clients/llm/catalog.py`, `LlmUsageWriter`, `SharedLlmGate` and
-`QuotaKeeper`. It reserves the calls before the match, creates the persona and
-an `AiPlayer` when somebody is replaced, and passes it the view of the
-character. `talk` says what to send and when, and `vote` gives both votes. F
-checks the turn of control and the rules, as for a person, and it also moves the
-character, without calls to the model.
+`backend/src/services/rooms` has the real time. `hub.py` finds the room of a
+browser, `live_room.py` attends everything of a room one by one, `game.py` joins
+the match, its clock and its saved copy, and `replacement.py` plays as an AI. An
+AI acts through the same rules as a person, with the view of its character.
+`walker.py` moves the character without calls to the model.
+
+Still missing: nobody writes `game.matches` nor `game.ai_guesses`, the host
+cannot remove somebody from the waiting room, and there is no personal link to
+continue on another device.
 
 The solo mode is on hold: a match would need about 450 calls to the model, by
 estimate, and the free limit is 50 per day. Nobody builds the second AI yet.
@@ -87,10 +89,9 @@ need a migration, B goes first.
 | `DELETE /api/v1/rooms/current/seat` | | Nothing |
 | `WS /api/v1/play` | `ClientAction` | `ServerEvent` |
 
-F writes `start` and the WebSocket; the rest exists. The repositories and the
-connections to Postgres are in `app.state`, as `sessions`, `rooms` and `pool`:
-use them instead of opening others. Every error answers
-`Problem`. The browser never says in which room it is: the server takes it from
+The repositories and the connections to Postgres are in `app.state`, as
+`sessions`, `rooms` and `pool`: use them instead of opening others. Every error
+answers `Problem`. The browser never says in which room it is: the server takes it from
 the seat of the cookie.
 
 Once the match starts, the requests of the waiting room answer `match_started`,

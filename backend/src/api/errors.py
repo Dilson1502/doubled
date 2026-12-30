@@ -33,19 +33,22 @@ _logger = logging.getLogger(__name__)
 
 
 def _build_response(
-    code: names.ProblemCode, status: int | None = None
+    code: names.ProblemCode,
+    status: int | None = None,
+    quota: http.QuotaProblem | None = None,
 ) -> responses.JSONResponse:
     """Build the answer of a problem.
 
     Args:
         code: What happened.
         status: Status of HTTP, unless it is the one of the code.
+        quota: Details of "ai_quota".
 
     Returns:
         The answer.
     """
     return responses.JSONResponse(
-        http.Problem(code=code).model_dump(mode="json"),
+        http.Problem(code=code, quota=quota).model_dump(mode="json"),
         status_code=status or _STATUSES[code],
     )
 
@@ -63,7 +66,7 @@ async def _answer_lobby_error(
         The problem.
     """
     assert isinstance(error, problems.LobbyError)
-    return _build_response(error.code)
+    return _build_response(error.code, quota=error.quota)
 
 
 async def _answer_invalid_request(

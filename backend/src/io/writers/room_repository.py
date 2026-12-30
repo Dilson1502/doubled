@@ -45,6 +45,13 @@ _RELEASE: Final = """
     UPDATE live.rooms SET owner = NULL, lease_until = NULL
     WHERE id = %s AND owner = %s AND epoch = %s
 """
+# Keep the epoch, so that the next match has a higher one.
+_OPEN_AGAIN: Final = """
+    UPDATE live.rooms
+    SET status = 'waiting', code = %s, state = NULL, owner = NULL,
+        lease_until = NULL, expires_at = now() + %s
+    WHERE id = %s AND owner = %s AND epoch = %s
+"""
 _DELETE: Final = "DELETE FROM live.rooms WHERE id = %s"
 _DELETE_EXPIRED_ROOMS: Final = (
     "DELETE FROM live.rooms WHERE expires_at <= now()"
@@ -158,6 +165,25 @@ class RoomRepository(room_reader.RoomReader):
             lease: Current permission.
         """
         await self._write(_RELEASE, (lease.room_id, lease.owner, lease.epoch))
+
+    async def open_again(self, lease: sessions.Lease, code: str) -> bool:
+        """Forget a finished match, so that the room waits for another one.
+
+        Args:
+            lease: Current permission.
+            code: New short code.
+
+        Returns:
+            Whether the room still belonged to this process.
+
+        Raises:
+            CodeTakenError: If another room has the same code.
+        """
+        values = (code, ROOM_LIFE, lease.room_id, lease.owner, lease.epoch)
+        try:
+            return await self._write(_OPEN_AGAIN, values) > 0
+        except errors.UniqueViolation:
+            raise sessions.CodeTakenError from None
 
     async def delete(self, room_id: uuid.UUID) -> None:
         """Delete a room with its seats and interviews.
