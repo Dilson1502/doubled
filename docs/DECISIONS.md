@@ -17,6 +17,8 @@
 | The server sends codes, not sentences | Each player reads in their language and can change it at any moment |
 | One definition of the messages, in Pydantic | `scripts/generate_types.py` writes the types of the page |
 | Other ports than `groot` | Both can run at the same time |
+| The secrets of the release belong to the repository, not to an environment | The plan of GitHub has no environments for private repositories |
+| Each release copies the settings of the model from GitHub to Railway | The owner fills them in at one place |
 
 ## Rules that the owner chose
 
