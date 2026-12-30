@@ -97,7 +97,8 @@ class SessionRepository(Protocol):
             seat: The seat.
 
         Raises:
-            SeatTakenError: If the guest, the name or the color has one.
+            SeatTakenError: If the guest, the name or the color has one, or if
+                the room does not wait for players anymore.
         """
         ...
 
@@ -125,6 +126,10 @@ class SessionRepository(Protocol):
 
     async def remove_seat(self, seat_id: uuid.UUID) -> None:
         """Remove a seat with its interview.
+
+        When it was the one of the host, the next player in order of arrival
+        becomes the host. When it was the last one, the room is deleted. All of
+        it happens at once, so that nobody enters a room without a host.
 
         Args:
             seat_id: Seat.
@@ -155,6 +160,19 @@ class SessionRepository(Protocol):
         """
         ...
 
+    async def list_interviewed(
+        self, room_id: uuid.UUID
+    ) -> frozenset[uuid.UUID]:
+        """List who finished the interview, without reading any answer.
+
+        Args:
+            room_id: Room.
+
+        Returns:
+            The seats with an interview.
+        """
+        ...
+
 
 class RoomRepository(Protocol):
     """Keep the rooms, and let a single process write in each one."""
@@ -164,6 +182,20 @@ class RoomRepository(Protocol):
 
         Args:
             room: The room.
+
+        Raises:
+            CodeTakenError: If another room has the same code.
+        """
+        ...
+
+    async def find(self, room_id: uuid.UUID) -> sessions.Room | None:
+        """Find the room of a seat, whether it waits or plays.
+
+        Args:
+            room_id: Room.
+
+        Returns:
+            The room, or nothing.
         """
         ...
 
@@ -237,6 +269,8 @@ class RoomRepository(Protocol):
         self, lease: sessions.Lease, state: dict[str, Any]
     ) -> bool:
         """Save the match.
+
+        The first time, the room stops waiting for players and frees its code.
 
         Args:
             lease: Current permission.

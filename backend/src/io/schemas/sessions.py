@@ -11,7 +11,14 @@ from src.io.schemas import names
 
 
 class SeatTakenError(Exception):
-    """Report that the guest, the name or the color already has a seat."""
+    """Report that the guest, the name or the color already has a seat.
+
+    Report it too when the room stopped waiting for players.
+    """
+
+
+class CodeTakenError(Exception):
+    """Report that another room already uses the short code."""
 
 
 @dataclasses.dataclass(frozen=True)

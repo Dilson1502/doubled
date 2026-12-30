@@ -7,7 +7,7 @@ base is merged. Only the pieces of the same step run at the same time.
 |---|---|---|---|
 | 0 | Base | | Everything, until it is merged |
 | 1 | A. Rules engine | 0 | `backend/src/transforms` |
-| 1 | B. Rooms and sessions | 0 | `backend/src/io/{readers,writers}`, `backend/src/api`, `backend/src/services/lobby`, `database` |
+| 1 | B. Rooms and sessions | 0 | `backend/src/io/{readers,writers}`, `backend/src/io/postgres.py`, `backend/src/api`, `backend/src/services/lobby`, `database` |
 | 1 | C. Model and AI | 0 | `backend/src/clients/llm`, `backend/src/services/ai` |
 | 1 | D. Release | 0 | `.github/workflows/cd.yml`, `scripts/changed_parts.sh`, deployment section of `README.md` |
 | 1 | E. Screens and map | 0 and the approved visual design | `frontend` |
@@ -83,9 +83,15 @@ need a migration, B goes first.
 | `DELETE /api/v1/rooms/current/seat` | | Nothing |
 | `WS /api/v1/play` | `ClientAction` | `ServerEvent` |
 
-Only the station and the health check exist in the base. Every error answers
+F writes `start` and the WebSocket; the rest exists. The repositories and the
+connections to Postgres are in `app.state`, as `sessions`, `rooms` and `pool`:
+use them instead of opening others. Every error answers
 `Problem`. The browser never says in which room it is: the server takes it from
 the seat of the cookie.
+
+Once the match starts, the requests of the waiting room answer `match_started`,
+and the page opens the WebSocket. When the database does not answer, they answer
+`unavailable`, and the page may try again.
 
 ### The WebSocket
 
