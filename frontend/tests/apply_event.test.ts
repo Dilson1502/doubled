@@ -1,0 +1,144 @@
+/**
+ * @file Test what the browser keeps of each event.
+ */
+
+import {expect, test} from 'vitest';
+
+import type {ServerEvent, Tally} from '../src/protocol.ts';
+import {applyEvent} from '../src/services/apply_event.ts';
+import {EMPTY_STATE} from '../src/services/game.ts';
+import type {MatchState} from '../src/services/game.ts';
+import {formatTime, locateCharacter} from '../src/services/match.ts';
+import {createView} from '../src/simulation/scenes.ts';
+
+const HEADER = {v: 1, gen: 1, n: 1} as const;
+const NOW = 1_000_000;
+
+/**
+ * Apply several events to a new match.
+ * @param events The events.
+ * @return The match.
+ */
+function play(...events: ServerEvent[]): MatchState {
+  const view = {...createView(75), now_ms: NOW + 500};
+  const all: ServerEvent[] = [{...HEADER, type: 'view', view}, ...events];
+  let state = EMPTY_STATE;
+  for (const event of all) state = applyEvent(state, event, NOW);
+  if (!state.match) throw new Error('There is no match');
+  return state.match;
+}
+
+/**
+ * Create the event that starts a phase.
+ * @param phase The phase.
+ * @param round Its round.
+ * @return The event.
+ */
+function startPhase(phase: 'map' | 'vote', round = 2): ServerEvent {
+  return {...HEADER, type: 'phase', phase, round, ends_at_ms: NOW};
+}
+
+/**
+ * Create the result of a vote.
+ * @param accused Character that the group accused.
+ * @param isRight Whether the group was right.
+ * @return The result.
+ */
+function countVotes(accused: string, isRight: boolean): Tally {
+  return {votes: {[accused]: 3}, nobody: 2, accused, is_right: isRight};
+}
+
+test('the clock of the browser is corrected with the one of the server', () => {
+  expect(play().clockOffsetMs).toBe(500);
+});
+
+test('a walk advances with the clock of the server and then stops', () => {
+  const path = [
+    {x: 1, y: 1},
+    {x: 2, y: 1},
+    {x: 3, y: 1},
+  ];
+  const match = play({
+    ...HEADER,
+    type: 'walked',
+    character: 'c3',
+    path,
+    started_at_ms: NOW + 500,
+    step_ms: 100,
+  });
+  expect(locateCharacter(match, 'c3', NOW)).toEqual(path[0]);
+  expect(locateCharacter(match, 'c3', NOW + 150)).toEqual(path[1]);
+  expect(locateCharacter(match, 'c3', NOW + 9000)).toEqual(path[2]);
+});
+
+test('a character out of sight has no place', () => {
+  const match = play({...HEADER, type: 'vanished', character: 'c3'});
+  expect(locateCharacter(match, 'c3', NOW)).toBeNull();
+});
+
+test('a new round opens the rooms and forgets the news', () => {
+  const repair: ServerEvent = {
+    ...HEADER,
+    type: 'repairs',
+    cause: 'repair',
+    room: 'kitchen',
+    repairs: 4,
+    clue: null,
+  };
+  expect(play(repair).view.repaired_rooms).toEqual(['kitchen']);
+  const match = play(
+    repair,
+    {...HEADER, type: 'status', character: 'c2', status: 'eliminated'},
+    startPhase('map', 3),
+  );
+  expect(match.view.repaired_rooms).toEqual([]);
+  expect(match.eliminated).toEqual([]);
+  expect(match.view.characters[1]?.status).toBe('eliminated');
+});
+
+test('nobody votes again for an enemy that was found', () => {
+  const match = play({
+    ...HEADER,
+    type: 'votes',
+    impostor: countVotes('c4', false),
+    ai: countVotes('c3', true),
+  });
+  expect(match.view.votes).toEqual(['impostor']);
+});
+
+test('a prediction counts only when the group accuses that character', () => {
+  const base = play();
+  const votes: ServerEvent = {
+    ...HEADER,
+    type: 'votes',
+    impostor: countVotes('c5', false),
+    ai: null,
+  };
+  const guess = (prediction: string | null) =>
+    applyEvent({...EMPTY_STATE, match: {...base, prediction}}, votes, NOW).match
+      ?.hits;
+  expect(guess('c5')).toBe(1);
+  expect(guess('c4')).toBe(0);
+  expect(guess(null)).toBe(0);
+});
+
+test('the lives before the vote stay to tell whether one was lost', () => {
+  const {own} = createView(0);
+  const match = play(startPhase('vote'), {
+    ...HEADER,
+    type: 'own',
+    own: {...own, lives: 1},
+  });
+  expect(match.livesBeforeVote).toBe(2);
+  expect(match.view.own.lives).toBe(1);
+});
+
+test('an event before the first view changes nothing', () => {
+  expect(applyEvent(EMPTY_STATE, startPhase('map'), NOW)).toBe(EMPTY_STATE);
+});
+
+test('the time left never goes below zero', () => {
+  expect(formatTime(75_000)).toBe('1:15');
+  expect(formatTime(8_100)).toBe('0:09');
+  expect(formatTime(-5)).toBe('0:00');
+});

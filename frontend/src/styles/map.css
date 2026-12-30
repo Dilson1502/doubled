@@ -1,0 +1,255 @@
+/* Style the map and the conversations, which fill the whole phone. */
+.map,
+.encounter {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 560px;
+}
+
+@media (width >= 600px) and (height >= 844px) {
+  .map,
+  .encounter {
+    height: 844px;
+  }
+}
+
+.map {
+  background: var(--background-deep);
+  line-height: 1.1;
+}
+
+.map-top,
+.map-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 24px 14px;
+  background: var(--background);
+}
+
+.map-bottom {
+  gap: 14px;
+  padding: 16px 24px 24px;
+}
+
+.map-round {
+  font-size: 12px;
+}
+
+.map-status {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.meter {
+  flex: 1;
+  height: 14px;
+  background: var(--background-deep);
+}
+
+.meter div {
+  height: 100%;
+  background: var(--repair);
+}
+
+.map-middle {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.news {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 8px 24px;
+  background: var(--panel);
+  color: var(--main);
+}
+
+.news.is-empty {
+  padding: 0;
+}
+
+.map-place {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.map-place h1 {
+  color: var(--main);
+  font: 14px var(--title-font);
+  text-transform: uppercase;
+}
+
+.map-place span {
+  text-align: right;
+}
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+
+.shortcuts button {
+  min-height: 44px;
+  border: 3px solid var(--panel);
+  background: var(--panel);
+}
+
+.shortcuts button[aria-pressed='true'] {
+  border-color: var(--main);
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Move the station under the player, whose tile stays in the center. */
+.station {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  isolation: isolate;
+  transition: transform var(--step) linear;
+}
+
+.ground,
+.block,
+.walker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.touch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+.touch:focus-visible {
+  outline: none;
+}
+
+/* Show the focus around the part of the map that is in sight. */
+.stage:has(.touch:focus-visible)::after {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--text);
+  content: '';
+  pointer-events: none;
+}
+
+.walker {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  transition: transform var(--step) linear;
+}
+
+.walker span {
+  padding: 0 6px;
+  background: var(--background-deep);
+  font-size: 20px;
+  white-space: nowrap;
+}
+
+.step-up {
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .station,
+  .walker {
+    transition: none;
+  }
+}
+
+.encounter {
+  font-size: 25px;
+  line-height: 1.1;
+}
+
+.encounter-top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 24px 0;
+  border-bottom: 12px solid var(--floor);
+  background: var(--wall);
+}
+
+.encounter-people {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+}
+
+.encounter-log {
+  gap: 12px;
+  padding: 16px 24px;
+}
+
+.encounter-lead {
+  align-self: center;
+  color: var(--text-soft);
+  font-size: 22px;
+}
+
+.bubble {
+  align-self: flex-start;
+  max-width: 270px;
+  padding: 10px 14px;
+  background: var(--panel);
+}
+
+.bubble strong {
+  color: var(--main);
+  font-weight: 400;
+}
+
+.bubble-own {
+  align-self: flex-end;
+  background: var(--main);
+  color: var(--background);
+}
+
+.encounter .chat-form {
+  padding: 0 24px 16px;
+}
+
+.encounter-alert {
+  margin: 0 24px 16px;
+}
+
+.secret {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 24px;
+  background: var(--background-deep);
+}
+
+.secret h2 {
+  color: var(--impostor-text);
+  font: 13px var(--title-font);
+}
+
+.encounter-actions {
+  padding: 0 24px 30px;
+}
+
+.secret + .encounter-actions {
+  padding: 0 24px 16px;
+  background: var(--background-deep);
+}

@@ -1,0 +1,99 @@
+/**
+ * @file Load the station and choose the game that the screens use.
+ */
+
+import {useEffect, useState} from 'react';
+import type {ReactElement} from 'react';
+
+import {App} from './app.tsx';
+import type {Step} from './app.tsx';
+import {fetchStation} from './clients/backend.ts';
+import {Screen} from './components/screen.tsx';
+import {useLanguage} from './i18n/index.ts';
+import type {Station} from './protocol.ts';
+import type {Game} from './services/game.ts';
+import {SimulatedGame} from './simulation/game.ts';
+import {SCENES, isScene} from './simulation/scenes.ts';
+
+const LIST = 'list';
+const INVITATION = '#join=';
+
+/**
+ * Choose the first step of a player from the address.
+ * @param scene Screen that the address asks for, or null.
+ * @return The step.
+ */
+function readStep(scene: string | null): Step {
+  if (scene === 'setup') return {name: 'setup'};
+  if (scene === 'notice') return {name: 'join', key: 'K7QX'};
+  if (location.hash.startsWith(INVITATION)) {
+    const key = decodeURIComponent(location.hash.slice(INVITATION.length));
+    return {name: 'join', key};
+  }
+  return {name: 'home'};
+}
+
+/**
+ * Draw the list of the screens that can be opened on their own.
+ * @return The list.
+ */
+function SceneList(): ReactElement {
+  const {texts} = useLanguage();
+  return (
+    <Screen>
+      <h1 className="title title-17">{texts.scenes}</h1>
+      <ul className="scenes">
+        {Object.keys(SCENES).map((name) => (
+          <li key={name}>
+            <a href={`/?scene=${name}`}>{name}</a>
+          </li>
+        ))}
+      </ul>
+    </Screen>
+  );
+}
+
+/**
+ * Draw the page once the station arrives.
+ * @return The page.
+ */
+export function Start(): ReactElement {
+  const {texts} = useLanguage();
+  const [scene] = useState(() =>
+    new URLSearchParams(location.search).get('scene'),
+  );
+  const [firstStep] = useState(() => readStep(scene));
+  const [game, setGame] = useState<Game | null>(null);
+  const [hasFailed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const open = (station: Station) => {
+      const name = scene !== null && isScene(scene) ? scene : null;
+      // Put here the game of the real server when it exists.
+      setGame(new SimulatedGame(station, name));
+    };
+    fetchStation(controller.signal).then(open, () => {
+      if (!controller.signal.aborted) setFailed(true);
+    });
+    return () => controller.abort();
+  }, [scene]);
+
+  if (scene === LIST) return <SceneList />;
+  if (!game) {
+    return (
+      <Screen>
+        <p className="big" role="status">
+          {hasFailed ? texts.stationUnavailable : texts.connecting}
+        </p>
+      </Screen>
+    );
+  }
+  return (
+    <App
+      game={game}
+      firstStep={firstStep}
+      startsTalking={scene?.startsWith('encounter') ?? false}
+    />
+  );
+}
