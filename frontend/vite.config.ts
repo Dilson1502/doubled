@@ -7,6 +7,8 @@ import {defineConfig} from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
+  // Serve every font as a file: nginx forbids the ones inside the styles.
+  build: {assetsInlineLimit: 0},
   test: {
     environment: 'jsdom',
     restoreMocks: true,

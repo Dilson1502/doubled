@@ -39,7 +39,10 @@ export default tseslint.config(
         {contexts: Object.keys(DOCUMENTED).slice(1)},
       ],
       // Describe the properties of a component where their type is declared.
-      'jsdoc/require-param': ['error', {checkDestructured: false}],
+      'jsdoc/require-param': [
+        'error',
+        {checkDestructured: false, checkDestructuredRoots: false},
+      ],
       'jsdoc/check-param-names': ['error', {checkDestructured: false}],
       'jsdoc/tag-lines': 'off',
     },
