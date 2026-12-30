@@ -35,6 +35,14 @@ base is merged. Only the pieces of the same step run at the same time.
   after a deployment.
 - **G.** The screens over the real server, and a test with several browsers.
 
+To use the AI, F creates one of each per process, with `app.state.pool`: the
+provider of `clients/llm/catalog.py`, `LlmUsageWriter`, `SharedLlmGate` and
+`QuotaKeeper`. It reserves the calls before the match, creates the persona and
+an `AiPlayer` when somebody is replaced, and passes it the view of the
+character. `talk` says what to send and when, and `vote` gives both votes. F
+checks the turn of control and the rules, as for a person, and it also moves the
+character, without calls to the model.
+
 The solo mode is on hold: a match would need about 450 calls to the model, by
 estimate, and the free limit is 50 per day. Nobody builds the second AI yet.
 
