@@ -20,6 +20,8 @@ const LIST = 'list';
 /** Play against invented people, without a server. */
 const DEMO = 'demo';
 const INVITATION = '#join=';
+/** Wait before asking again a server that does not answer. */
+const RETRY_MS = 2000;
 
 /**
  * Choose the first step of a player from the address.
@@ -71,6 +73,7 @@ export function Start(): ReactElement {
 
   useEffect(() => {
     const controller = new AbortController();
+    let timer = 0;
     const open = async (station: Station) => {
       const name = scene !== null && isScene(scene) ? scene : null;
       if (name || scene === DEMO) {
@@ -82,10 +85,20 @@ export function Start(): ReactElement {
       if (controller.signal.aborted) online.stop();
       else setGame(online);
     };
-    fetchStation(controller.signal).then(open, () => {
-      if (!controller.signal.aborted) setFailed(true);
-    });
-    return () => controller.abort();
+    const load = () => {
+      fetchStation(controller.signal)
+        .then(open)
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setFailed(true);
+          timer = window.setTimeout(load, RETRY_MS);
+        });
+    };
+    load();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [scene]);
 
   if (scene === LIST) return <SceneList />;

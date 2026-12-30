@@ -83,6 +83,16 @@ test('the page says when the server does not answer', async () => {
   await screen.findByText(ES.stationUnavailable);
 });
 
+test('the page opens alone when the server comes back', async () => {
+  vi.useFakeTimers({shouldAdvanceTime: true, advanceTimeDelta: 200});
+  vi.stubGlobal('fetch', async () => new Response('', {status: 503}));
+  render(<Start />);
+  await screen.findByText(ES.stationUnavailable);
+  prepareServer();
+  await vi.advanceTimersByTimeAsync(2000);
+  await screen.findByText(ES.motto);
+});
+
 test('a link of a room asks for the name at once', async () => {
   prepareServer();
   history.replaceState(null, '', '/#join=simulated-room');

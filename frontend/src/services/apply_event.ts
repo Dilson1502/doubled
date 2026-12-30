@@ -38,6 +38,18 @@ function findEliminated(
 }
 
 /**
+ * Count the lines that belong to an earlier phase, for a page that opens in the
+ * middle of a meeting. Only encounters say where they happened, so the meeting
+ * starts after the last of them.
+ * @param view The view.
+ * @return The amount of lines.
+ */
+function countOldLines(view: PlayerView): number {
+  if (view.phase !== 'meeting') return 0;
+  return view.chat.findLastIndex(({room}) => room !== null) + 1;
+}
+
+/**
  * Create what the browser knows after receiving a whole view. The server sends
  * one after connecting, and also in the middle of a match when no other event
  * explains the change, even instead of the start of a phase.
@@ -55,7 +67,7 @@ export function openMatch(
     view,
     clockOffsetMs: view.now_ms - receivedAt,
     walks: {},
-    oldLines: 0,
+    oldLines: countOldLines(view),
     eliminated: [],
     sabotaged: null,
     livesBeforeVote: view.own.lives,

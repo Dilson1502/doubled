@@ -59,6 +59,8 @@ export class OnlineGame implements Game {
   /**
    * Recognize the seat of the cookie, if there is one.
    * @return Whether the player has a seat.
+   * @throws {ApiError} If the server does not answer: nobody knows then whether
+   *     there is a seat, so ask again.
    */
   async resume(): Promise<boolean> {
     try {
@@ -66,6 +68,7 @@ export class OnlineGame implements Game {
       return true;
     } catch (error) {
       const problem = readProblem(error);
+      if (problem.code === 'unavailable') throw error;
       if (problem.code === 'match_started') {
         // Say that the player is coming back until the first event arrives.
         this.change({link: 'lost'});

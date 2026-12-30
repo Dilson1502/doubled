@@ -279,6 +279,12 @@ test('a page that loads again comes back to its match', async () => {
   expect(game.getState().match?.view.round).toBe(2);
 });
 
+test('a server that does not answer does not take the seat away', async () => {
+  answers['GET rooms/current'] = [502, {}];
+  const game = new OnlineGame(STATION);
+  await expect(game.resume()).rejects.toThrow();
+});
+
 test('a new browser starts without any notice', async () => {
   const game = new OnlineGame(STATION);
   expect(await game.resume()).toBe(false);

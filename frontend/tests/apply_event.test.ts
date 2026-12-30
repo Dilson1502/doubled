@@ -4,11 +4,11 @@
 
 import {expect, test} from 'vitest';
 
-import type {ServerEvent, Tally} from '../src/protocol.ts';
-import {applyEvent} from '../src/services/apply_event.ts';
+import type {ServerEvent, Tally, Zone} from '../src/protocol.ts';
+import {applyEvent, openMatch} from '../src/services/apply_event.ts';
 import {EMPTY_STATE} from '../src/services/game.ts';
 import type {MatchState} from '../src/services/game.ts';
-import {formatTime, locateCharacter} from '../src/services/match.ts';
+import {formatTime, listLines, locateCharacter} from '../src/services/match.ts';
 import {createView} from '../src/simulation/scenes.ts';
 
 const HEADER = {v: 1, gen: 1, n: 1} as const;
@@ -139,6 +139,19 @@ test('a view tells who was eliminated, once', () => {
   };
   expect(play(event, event).eliminated).toEqual(['c2']);
   expect(play(event, startPhase('map', 3), event).eliminated).toEqual([]);
+});
+
+test('a page that opens in a meeting leaves out the encounters', () => {
+  const say = (text: string, room: Zone | null) => {
+    return {character: 'c1', text, room, said_at_ms: 0};
+  };
+  const view = {
+    ...createView(75),
+    phase: 'meeting' as const,
+    chat: [say('old', null), say('near', 'kitchen'), say('new', null)],
+  };
+  const match = openMatch(view, 0);
+  expect(listLines(match, null).map(({text}) => text)).toEqual(['new']);
 });
 
 test('a prediction counts only when the group accuses that character', () => {
