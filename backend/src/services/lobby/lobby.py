@@ -1,5 +1,7 @@
 """Let the players create a room, join it and prepare the match."""
 
+from collections.abc import Awaitable
+from collections.abc import Callable
 import dataclasses
 from typing import Final
 from typing import get_args
@@ -111,6 +113,15 @@ class Lobby:
         self._max_ais = max_ais
         self._wrong_keys = attempts.AttemptLimiter(_MAX_WRONG_KEYS, _WINDOW_S)
         self._new_rooms = attempts.AttemptLimiter(_MAX_NEW_ROOMS, _WINDOW_S)
+        self._announce: Callable[[uuid.UUID], Awaitable[None]] | None = None
+
+    def listen(self, announce: Callable[[uuid.UUID], Awaitable[None]]) -> None:
+        """Set who is told that a waiting room has changed.
+
+        Args:
+            announce: Receives the room. It must not raise.
+        """
+        self._announce = announce
 
     async def create_room(
         self, request: http.CreateRoomRequest, cookie: str | None, address: str
@@ -209,6 +220,7 @@ class Lobby:
                 except sessions.SeatTakenError:
                     # Look again: the room says what changed.
                     continue
+                await self._tell(room.id)
             return await self._build_entry(cookie, room, own)
         raise problems.LobbyError("room_full")
 
@@ -251,6 +263,7 @@ class Lobby:
             raise problems.LobbyError("not_host")
         self._check_options(options)
         await self._rooms.save_options(seat.room_id, options.lives, options.ais)
+        await self._tell(seat.room_id)
         return await self._build_view(
             await self._find_waiting_room(seat.room_id), seat
         )
@@ -277,19 +290,60 @@ class Lobby:
         await self._sessions.save_interview(
             seat.id, sessions.Interview(answers)
         )
+        await self._tell(room.id)
         return await self._build_view(room, seat)
 
-    async def leave_room(self, cookie: str | None) -> None:
-        """Remove the seat of a player, with the interview.
+    async def find_player(
+        self, cookie: str | None
+    ) -> tuple[sessions.Guest, sessions.Seat]:
+        """Find who a browser is and where they play.
 
         Args:
-            cookie: Cookie of the browser.
+            cookie: Cookie of the browser, if it has one.
+
+        Returns:
+            The guest and their seat.
 
         Raises:
-            LobbyError: If the player has no seat.
+            LobbyError: If the browser is not known or has no seat.
         """
-        seat = await self._find_own_seat(cookie)
-        await self._sessions.remove_seat(seat.id)
+        guest = await self._find_guest(cookie)
+        if guest is None:
+            raise problems.LobbyError("no_session")
+        seat = await self._sessions.find_seat(guest.id)
+        if seat is None:
+            raise problems.LobbyError("room_not_found")
+        return guest, seat
+
+    async def build_views(
+        self, room_id: uuid.UUID
+    ) -> dict[uuid.UUID, views.LobbyView]:
+        """Build the waiting room that each player sees.
+
+        Args:
+            room_id: Room.
+
+        Returns:
+            The views, by seat. There are none if the room does not wait.
+        """
+        room = await self._rooms.find(room_id)
+        if room is None or room.code is None:
+            return {}
+        seats = await self._sessions.list_seats(room_id)
+        interviewed = await self._sessions.list_interviewed(room_id)
+        return {
+            seat.id: self._show_room(room, room.code, seats, interviewed, i)
+            for i, seat in enumerate(seats)
+        }
+
+    async def _tell(self, room_id: uuid.UUID) -> None:
+        """Tell that a waiting room has changed.
+
+        Args:
+            room_id: Room.
+        """
+        if self._announce:
+            await self._announce(room_id)
 
     def _check_options(self, options: views.RoomOptions) -> None:
         """Refuse more AIs than a room can have today.
@@ -426,12 +480,7 @@ class Lobby:
         Raises:
             LobbyError: If the browser is not known or has no seat.
         """
-        guest = await self._find_guest(cookie)
-        if guest is None:
-            raise problems.LobbyError("no_session")
-        seat = await self._sessions.find_seat(guest.id)
-        if seat is None:
-            raise problems.LobbyError("room_not_found")
+        _, seat = await self.find_player(cookie)
         return seat
 
     async def _build_entry(
@@ -475,6 +524,30 @@ class Lobby:
         positions = [i for i, seat in enumerate(seats) if seat.id == own.id]
         if room.code is None or not positions:
             raise problems.LobbyError("room_not_found")
+        return self._show_room(
+            room, room.code, seats, interviewed, positions[0]
+        )
+
+    def _show_room(
+        self,
+        room: sessions.Room,
+        code: str,
+        seats: tuple[sessions.Seat, ...],
+        interviewed: frozenset[uuid.UUID],
+        own_seat: int,
+    ) -> views.LobbyView:
+        """Show a waiting room, without identifiers or answers.
+
+        Args:
+            room: Room.
+            code: Its short code.
+            seats: Its seats.
+            interviewed: Seats that finished the interview.
+            own_seat: Position of the player who reads it.
+
+        Returns:
+            The waiting room.
+        """
         shown = tuple(
             views.LobbySeat(
                 name=seat.name,
@@ -486,12 +559,12 @@ class Lobby:
         )
         allowed_ais = rules.list_allowed_ais(len(seats), self._max_ais)
         return views.LobbyView(
-            code=room.code,
+            code=code,
             mode=room.mode,
             options=views.RoomOptions(lives=room.lives, ais=room.ais),
             allowed_ais=allowed_ais,
             seats=shown,
-            own_seat=positions[0],
+            own_seat=own_seat,
             can_start=room.ais in allowed_ais
             and all(seat.is_ready for seat in shown),
         )

@@ -9,6 +9,7 @@ from src.io.schemas import http
 from src.io.schemas import views
 from src.io.writers import session_repository
 from src.services.lobby import lobby
+from src.services.rooms import hub as hub_lib
 
 # Make the browser refuse the cookie without HTTPS or from another domain. The
 # browsers also accept it in http://localhost.
@@ -30,6 +31,19 @@ def _get_lobby_service(request: fastapi.Request) -> lobby.Lobby:
     """
     service: lobby.Lobby = request.app.state.lobby
     return service
+
+
+def _get_hub(request: fastapi.Request) -> hub_lib.Hub:
+    """Get the live rooms of this process.
+
+    Args:
+        request: Current request.
+
+    Returns:
+        The hub.
+    """
+    hub: hub_lib.Hub = request.app.state.hub
+    return hub
 
 
 def _get_address(request: fastapi.Request) -> str:
@@ -65,6 +79,7 @@ def _set_cookie(response: fastapi.Response, cookie: str) -> None:
 
 
 type _Service = Annotated[lobby.Lobby, fastapi.Depends(_get_lobby_service)]
+type _Hub = Annotated[hub_lib.Hub, fastapi.Depends(_get_hub)]
 type _Address = Annotated[str, fastapi.Depends(_get_address)]
 type _Cookie = Annotated[str | None, fastapi.Cookie(alias=COOKIE)]
 
@@ -173,12 +188,34 @@ async def save_interview(
     return await service.save_interview(cookie, body)
 
 
-@router.delete("/current/seat", status_code=fastapi.status.HTTP_204_NO_CONTENT)
-async def leave_room(service: _Service, cookie: _Cookie = None) -> None:
-    """Leave the room.
+@router.post("/current/start", status_code=fastapi.status.HTTP_204_NO_CONTENT)
+async def start_match(hub: _Hub, cookie: _Cookie = None) -> None:
+    """Start the match, as the host. Everybody receives it by the WebSocket.
 
     Args:
-        service: Waiting rooms.
+        hub: Live rooms.
         cookie: Secret of the browser.
     """
-    await service.leave_room(cookie)
+    await hub.start(cookie)
+
+
+@router.post("/current/rematch", status_code=fastapi.status.HTTP_204_NO_CONTENT)
+async def prepare_rematch(hub: _Hub, cookie: _Cookie = None) -> None:
+    """Go back to the waiting room with the same players, after a match.
+
+    Args:
+        hub: Live rooms.
+        cookie: Secret of the browser.
+    """
+    await hub.prepare_rematch(cookie)
+
+
+@router.delete("/current/seat", status_code=fastapi.status.HTTP_204_NO_CONTENT)
+async def leave_room(hub: _Hub, cookie: _Cookie = None) -> None:
+    """Leave the room, also in the middle of a match.
+
+    Args:
+        hub: Live rooms.
+        cookie: Secret of the browser.
+    """
+    await hub.leave(cookie)
