@@ -1,0 +1,58 @@
+/* Set the colors and the letters of the brand. */
+:root {
+  --background: #1d1633;
+  --background-deep: #120d24;
+  --panel: #2c2350;
+  --text: #f4ecd8;
+  --text-soft: #c9bfe8;
+  --main: #ffc94a;
+  --ai: #5fd4e8;
+  --impostor: #ff6b57;
+  --repair: #9be05a;
+  --title-font: 'Press Start 2P', monospace;
+  --text-font: 'VT323', monospace;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--text-font);
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+main {
+  box-sizing: border-box;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 56px 24px 32px;
+}
+
+h1 {
+  margin: 0 0 24px;
+  color: var(--main);
+  font-family: var(--title-font);
+  font-weight: 400;
+}
+
+.languages {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-bottom: 32px;
+}
+
+.languages button {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 3px solid var(--panel);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.languages button[aria-pressed='true'] {
+  border-color: var(--main);
+}

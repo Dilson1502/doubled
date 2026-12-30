@@ -1,0 +1,7 @@
+# Send only the lists of packages, the context of scripts/Dockerfile.
+*
+!backend/requirements.txt
+!database/requirements.txt
+!frontend/package.json
+!frontend/package-lock.json
+!scripts/requirements.txt
