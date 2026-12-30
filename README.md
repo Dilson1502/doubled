@@ -7,8 +7,10 @@ friends shares a station with an impostor, who is one of them, and with an AI
 that takes the place of somebody and writes like that person. The group wins by
 finding every enemy.
 
-The server plays whole matches, with reconnection and with its AI, and the page
-is being connected to it. [PLAN.md](docs/PLAN.md) says what comes next, and [DECISIONS.md](docs/DECISIONS.md) why it is made this way.
+The server plays whole matches, with reconnection and with its AI. The page has
+every screen, but it still plays against invented people inside the browser: the
+screens do not use the real rooms yet. [PLAN.md](docs/PLAN.md) says what comes
+next, and [DECISIONS.md](docs/DECISIONS.md) why it is made this way.
 
 ## Usage
 
@@ -31,6 +33,9 @@ They are only open on this computer. In Adminer, choose the system `PostgreSQL`,
 the server `postgres`, the user `doubled`, the password of `.env` (`local`) and
 the database `doubled`.
 
+To review the screens one by one, with data already in place, open
+http://localhost:8180/?scene=list.
+
 Git ignores `.env`. Never write a real key in `.env.example`.
 
 ## Structure
@@ -42,7 +47,7 @@ Git ignores `.env`. Never write a real key in `.env.example`.
 | `database/` | Migrations (Alembic) that define the tables of Postgres |
 | `scripts/` | Checks of style, types, language and whole app |
 | `docs/` | Plan and decisions |
-| `.github/` | Continuous integration |
+| `.github/` | Continuous integration and deployment |
 
 The first three folders have their own `Dockerfile` and `tests/`, and
 `docker-compose.yml` joins them.
@@ -56,10 +61,18 @@ The first three folders have their own `Dockerfile` and `tests/`, and
 | `services` | Use cases, and the interfaces that they need |
 | `api` | HTTP and WebSocket |
 
-`frontend/src` has `clients` (backend), `components` (what is drawn), `services`
-(logic without DOM), `i18n` (every text, in both languages) and `styles`.
-`protocol.ts` has the types of the messages: a script writes it from
-`backend/src/io/schemas`.
+| Folder of `frontend/src` | Role |
+|---|---|
+| `screens` | One file per screen, without knowing who answers |
+| `components` | What several screens draw: characters, map, chat and buttons |
+| `services` | Logic without DOM: the interface `Game`, what each event changes and the geometry of the map |
+| `simulation` | A `Game` without a server, and the scenes of `?scene=` |
+| `clients` | Requests to the backend |
+| `manual` | Place of the manual and the videos |
+| `i18n` | Every text, in both languages |
+
+`start.tsx` chooses the `Game`. `protocol.ts` has the types of the messages: a
+script writes it from `backend/src/io/schemas`.
 
 ## Contributing
 
@@ -110,3 +123,59 @@ docker compose run --rm migrations alembic revision --rev-id 0002 -m "add a colu
 
 The schema `live` holds personal data that expires, and `game` holds results
 without names or texts.
+
+## Deployment
+
+There is one environment, production, on Railway. Merging to `main` deploys
+nothing. A tag of a commit of `main` does:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The workflow [cd.yml](.github/workflows/cd.yml) repeats the checks and then,
+only for the folders that changed since the last deployed release, applies the
+migrations, deploys `backend` and deploys `frontend`, in that order. At the end
+it asks the public page for the health of the backend. The first failure stops
+the rest, and "Re-run failed jobs" tries again. To go back, revert the commit in
+`main` and push another tag: an old tag does not know the newest migrations.
+
+### Setup, only once
+
+1. In Railway, create a project with a Postgres database (version 17 or later)
+   and two empty services, `backend` and `frontend`. Do not connect them to
+   GitHub, or they would deploy on every merge. Keep the environment that
+   Railway creates, `production`.
+2. In the settings of the database, enable the public access, which the
+   migrations need.
+3. Set the variables and the healthcheck of each service:
+
+   | Service | Variables | Healthcheck path |
+   |---|---|---|
+   | `backend` | `PORT=8000`, `DATABASE_URL=${{Postgres.DATABASE_URL}}` | `/api/v1/health` |
+   | `frontend` | `PORT=80`, `BACKEND_URL=http://backend.railway.internal:8000` | `/` |
+
+   If the backend service has another name, `BACKEND_URL` uses the private
+   domain that its Networking settings show. Generate a public domain only for
+   `frontend`. Keep one replica of `backend`: the rooms live in its memory.
+4. In GitHub, fill in Settings > Secrets and variables > Actions. The workflow
+   refuses to deploy while one is missing or says `replace-me`:
+
+   | Kind | Name | Value |
+   |---|---|---|
+   | Secret | `RAILWAY_API_TOKEN` | Token of the Railway workspace, from the account settings |
+   | Secret | `DATABASE_URL` | `DATABASE_PUBLIC_URL` of the database |
+   | Secret | `LLM_API_KEY` | Key of [OpenRouter](https://openrouter.ai/settings/keys) |
+   | Variable | `RAILWAY_PROJECT_ID` | ID of the project, which its address in Railway shows |
+   | Variable | `RAILWAY_BACKEND_SERVICE` | Name of the backend service: `backend` |
+   | Variable | `RAILWAY_FRONTEND_SERVICE` | Name of the page service: `frontend` |
+   | Variable | `APP_URL` | Public address of the page, with `https://` |
+
+   These variables have the same names and values as in
+   [.env.example](.env.example): `MAX_AIS_PER_ROOM`, `LLM_PROVIDER`,
+   `LLM_BASE_URL`, `LLM_MODEL`, `LLM_MAX_PER_MINUTE`, `LLM_MAX_PER_DAY` and
+   `LLM_MAX_PER_AI`.
+
+Each release copies `LLM_API_KEY` and that last group to the backend service.
+Change them in GitHub, not in Railway, and push a tag.
