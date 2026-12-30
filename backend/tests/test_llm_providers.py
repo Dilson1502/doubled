@@ -133,24 +133,19 @@ def test_each_failure_has_its_error(
     assert type(caught.value) is expected
 
 
-def test_the_wait_is_read_from_the_headers_or_the_body() -> None:
-    reset_ms = str(int((time.time() + 60) * 1000))
-    answers = [
-        httpx.Response(429, headers={"Retry-After": "60"}),
-        httpx.Response(429, headers={"X-RateLimit-Reset": reset_ms}),
-        httpx.Response(
-            429,
-            json={
-                "error": {
-                    "metadata": {"headers": {"X-RateLimit-Reset": reset_ms}}
-                }
-            },
+@pytest.mark.parametrize("place", ["seconds", "header", "body"])
+def test_the_wait_is_read_from_the_headers_or_the_body(place: str) -> None:
+    reset = {"X-RateLimit-Reset": str(int((time.time() + 60) * 1000))}
+    answer = {
+        "seconds": httpx.Response(429, headers={"Retry-After": "60"}),
+        "header": httpx.Response(429, headers=reset),
+        "body": httpx.Response(
+            429, json={"error": {"metadata": {"headers": reset}}}
         ),
-    ]
-    for answer in answers:
-        with pytest.raises(llm.LlmRateLimitError) as caught:
-            _complete(lambda _, answer=answer: answer)  # type: ignore[misc]
-        assert caught.value.retry_after_s == pytest.approx(60, abs=2)
+    }[place]
+    with pytest.raises(llm.LlmRateLimitError) as caught:
+        _complete(lambda _: answer)
+    assert caught.value.retry_after_s == pytest.approx(60, abs=2)
 
 
 def test_a_failure_of_the_network_says_nothing_private() -> None:
