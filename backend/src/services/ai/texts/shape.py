@@ -1,0 +1,33 @@
+"""Define what the AI reads and says in each language."""
+
+import dataclasses
+import re
+from typing import Literal
+
+from src.io.schemas import names
+
+# Tell what the AI is asked for in a call.
+type Task = Literal["reply", "opinion", "encounter", "vote"]
+
+
+@dataclasses.dataclass(frozen=True)
+class Texts:
+    """Hold every text of the AI in one language.
+
+    Attributes:
+        instructions: Rules of the game and of the answer. They never include
+            anything that a player wrote.
+        tasks: What to do in each kind of call.
+        places: Name of each zone.
+        saved_answers: What it says when it is asked and there is no answer of
+            the model.
+        giveaways: Phrases that a friend would never say, but a model would.
+        common_words: Words that tell this language from the other one.
+    """
+
+    instructions: str
+    tasks: dict[Task, str]
+    places: dict[names.Zone, str]
+    saved_answers: tuple[str, ...]
+    giveaways: re.Pattern[str]
+    common_words: frozenset[str]

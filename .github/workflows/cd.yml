@@ -1,0 +1,186 @@
+# Deploy to production when a tag such as v1.2.0 is pushed. Only the parts that
+# changed since the last deployed release: migrations, backend, page.
+#
+# Read the values from the repository: its plan of GitHub has no environments
+# while it is private. To move them to one, create it as "prod" with the same
+# names and add "environment: prod" to the jobs validate and deploy.
+name: CD
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    # Name it, so that a failure before a pipe also stops the release.
+    shell: bash
+
+jobs:
+  validate:
+    name: Validate the tag and the values
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check that the commit is in main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME is not in main. Merge it first."
+            exit 1
+          fi
+      - name: Check that every value is filled in
+        env:
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+          RAILWAY_BACKEND_SERVICE: ${{ vars.RAILWAY_BACKEND_SERVICE }}
+          RAILWAY_FRONTEND_SERVICE: ${{ vars.RAILWAY_FRONTEND_SERVICE }}
+          APP_URL: ${{ vars.APP_URL }}
+          MAX_AIS_PER_ROOM: ${{ vars.MAX_AIS_PER_ROOM }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_MAX_PER_MINUTE: ${{ vars.LLM_MAX_PER_MINUTE }}
+          LLM_MAX_PER_DAY: ${{ vars.LLM_MAX_PER_DAY }}
+          LLM_MAX_PER_AI: ${{ vars.LLM_MAX_PER_AI }}
+        run: |
+          missing=0
+          for name in RAILWAY_API_TOKEN DATABASE_URL LLM_API_KEY \
+            RAILWAY_PROJECT_ID RAILWAY_BACKEND_SERVICE \
+            RAILWAY_FRONTEND_SERVICE APP_URL MAX_AIS_PER_ROOM LLM_PROVIDER \
+            LLM_BASE_URL LLM_MODEL LLM_MAX_PER_MINUTE LLM_MAX_PER_DAY \
+            LLM_MAX_PER_AI; do
+            if [ -z "${!name}" ] || [ "${!name}" = replace-me ]; then
+              echo "::error::Fill in $name in Settings > Secrets and variables > Actions."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+  ci:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy what changed
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RAILWAY_CLI: "@railway/cli@5.91.2"
+      # Name the project and its environment: a workspace token does not.
+      RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+      RAILWAY_ENVIRONMENT: production
+      # Encrypt the connection always: it crosses the internet.
+      PGSSLMODE: require
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Find what changed since the last deployed release
+        id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="$(gh run list --workflow cd.yml --status success --limit 1 \
+            --json headSha --jq '.[0].headSha // empty')"
+          echo "Last deployed release: ${base:-none}"
+          bash scripts/changed_parts.sh "$base" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Apply the migrations
+        if: steps.changed.outputs.database == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          docker build --tag migrations database
+          docker run --rm -e DATABASE_URL -e PGSSLMODE migrations
+
+      # Never print what Railway answers: it has the values of the secrets.
+      - name: Copy the settings of the backend to Railway
+        env:
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          SERVICE: ${{ vars.RAILWAY_BACKEND_SERVICE }}
+          CODE_CHANGED: ${{ steps.changed.outputs.backend }}
+          MAX_AIS_PER_ROOM: ${{ vars.MAX_AIS_PER_ROOM }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_MAX_PER_MINUTE: ${{ vars.LLM_MAX_PER_MINUTE }}
+          LLM_MAX_PER_DAY: ${{ vars.LLM_MAX_PER_DAY }}
+          LLM_MAX_PER_AI: ${{ vars.LLM_MAX_PER_AI }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: |
+          target=(--project "$RAILWAY_PROJECT_ID"
+            --environment "$RAILWAY_ENVIRONMENT" --service "$SERVICE")
+          current="$(npx --yes "$RAILWAY_CLI" variable list --json \
+            "${target[@]}")"
+          changed=()
+          for name in MAX_AIS_PER_ROOM LLM_PROVIDER LLM_BASE_URL LLM_MODEL \
+            LLM_MAX_PER_MINUTE LLM_MAX_PER_DAY LLM_MAX_PER_AI LLM_API_KEY; do
+            value="$(jq -r --arg name "$name" '.[$name] // empty' \
+              <<<"$current")"
+            if [ "$value" != "${!name}" ]; then
+              echo "Changed: $name"
+              changed+=("$name=${!name}")
+            fi
+          done
+          if [ "${#changed[@]}" -eq 0 ]; then
+            echo "The settings are up to date"
+            exit 0
+          fi
+          # Let Railway restart the backend with the new settings, unless the
+          # next step is going to deploy it anyway.
+          options=()
+          if [ "$CODE_CHANGED" = true ]; then
+            options=(--skip-deploys)
+          fi
+          npx --yes "$RAILWAY_CLI" variable set "${options[@]}" \
+            "${target[@]}" "${changed[@]}"
+
+      # Wait for the healthcheck and fail when the deployment does: --ci does it.
+      - name: Deploy the backend
+        if: steps.changed.outputs.backend == 'true'
+        env:
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          SERVICE: ${{ vars.RAILWAY_BACKEND_SERVICE }}
+        run: |
+          npx --yes "$RAILWAY_CLI" up backend --path-as-root --ci \
+            --project "$RAILWAY_PROJECT_ID" \
+            --environment "$RAILWAY_ENVIRONMENT" --service "$SERVICE"
+
+      - name: Deploy the page
+        if: steps.changed.outputs.frontend == 'true'
+        env:
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          SERVICE: ${{ vars.RAILWAY_FRONTEND_SERVICE }}
+        run: |
+          npx --yes "$RAILWAY_CLI" up frontend --path-as-root --ci \
+            --project "$RAILWAY_PROJECT_ID" \
+            --environment "$RAILWAY_ENVIRONMENT" --service "$SERVICE"
+
+      # Go through the page: nginx has to find the new address of the backend.
+      # Wait first, so that the old backend is gone and cannot answer.
+      - name: Check that the page reaches the backend
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          sleep 30
+          curl --fail --silent --show-error --output /dev/null \
+            --max-time 10 --retry 12 --retry-delay 5 --retry-all-errors \
+            "${APP_URL%/}/api/v1/health"
+          echo "The page reaches the backend"

@@ -133,6 +133,7 @@ function startPhase(match: MatchState, event: PhaseStarted): MatchState {
       phase_ends_at_ms: event.ends_at_ms,
       encounter_ends_at_ms: null,
       repaired_rooms: isNewRound ? [] : match.view.repaired_rooms,
+      encounter_ends_at_ms: null,
     },
     oldLines: match.view.chat.length,
     eliminated: isNewRound ? [] : match.eliminated,

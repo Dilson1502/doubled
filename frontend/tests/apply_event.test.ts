@@ -96,6 +96,13 @@ test('a new round opens the rooms and forgets the news', () => {
   expect(match.view.characters[1]?.status).toBe('eliminated');
 });
 
+test('the clock of a conversation ends with its phase', () => {
+  const talk: ServerEvent = {...HEADER, type: 'encounter', ends_at_ms: 1000};
+  expect(play(talk).view.encounter_ends_at_ms).toBe(1000);
+  const match = play(talk, startPhase('vote', 2));
+  expect(match.view.encounter_ends_at_ms).toBeNull();
+});
+
 test('only a view says which enemies are still looked for', () => {
   const votes: ServerEvent = {
     ...HEADER,
