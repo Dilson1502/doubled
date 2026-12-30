@@ -100,6 +100,7 @@ the seat of the cookie.
 Once the match starts, the requests of the waiting room answer `match_started`,
 and the page opens the WebSocket. When the database does not answer, they answer
 `unavailable`, and the page may try again.
+
 ### The WebSocket
 
 - The first message of each connection is always whole: `lobby` while the room

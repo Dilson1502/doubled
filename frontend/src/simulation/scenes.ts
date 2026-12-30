@@ -99,6 +99,7 @@ export function createView(
     repairs_goal: NUMBERS.goal,
     clue: null,
     repaired_rooms: [],
+    encounter_ends_at_ms: null,
     votes: ['impostor', 'ai'],
     own: {
       character: OWN,

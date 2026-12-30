@@ -132,6 +132,7 @@ function startPhase(match: MatchState, event: PhaseStarted): MatchState {
       round: event.round,
       phase_ends_at_ms: event.ends_at_ms,
       repaired_rooms: isNewRound ? [] : match.view.repaired_rooms,
+      encounter_ends_at_ms: null,
     },
     oldLines: match.view.chat.length,
     eliminated: isNewRound ? [] : match.eliminated,
@@ -226,6 +227,11 @@ function applyToMatch(match: MatchState, event: ServerEvent): MatchState {
     }
     case 'spoke':
       return {...match, view: {...view, chat: [...view.chat, event.line]}};
+    case 'encounter':
+      return {
+        ...match,
+        view: {...view, encounter_ends_at_ms: event.ends_at_ms},
+      };
     case 'repairs':
       return {
         ...match,
