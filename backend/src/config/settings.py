@@ -12,6 +12,7 @@ _LLM_API_KEY = "LLM_API_KEY"
 _LLM_MAX_PER_MINUTE = "LLM_MAX_PER_MINUTE"
 _LLM_MAX_PER_DAY = "LLM_MAX_PER_DAY"
 _LLM_MAX_PER_AI = "LLM_MAX_PER_AI"
+_LLM_ALLOWS_TRAINING = "LLM_ALLOWS_TRAINING"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -26,6 +27,8 @@ class LlmSettings:
         max_per_day: Calls per day, among every room.
         max_per_ai: Calls of each AI in a match.
         api_key: Secret key of the provider.
+        allows_training: Whether the provider may train with what the players
+            write. The players must know it before they accept.
     """
 
     provider: str
@@ -35,6 +38,7 @@ class LlmSettings:
     max_per_day: int
     max_per_ai: int
     api_key: str = dataclasses.field(repr=False)
+    allows_training: bool = False
 
 
 @dataclasses.dataclass(frozen=True)
@@ -53,7 +57,10 @@ class Settings:
 
 
 def read_from_environment() -> Settings:
-    """Read every variable. There are no defaults on purpose.
+    """Read every variable.
+
+    There are no defaults on purpose, except for the training: without an
+    explicit "true", nobody may train with what the players write.
 
     Returns:
         The settings.
@@ -73,5 +80,6 @@ def read_from_environment() -> Settings:
             max_per_day=int(os.environ[_LLM_MAX_PER_DAY]),
             max_per_ai=int(os.environ[_LLM_MAX_PER_AI]),
             api_key=os.environ[_LLM_API_KEY],
+            allows_training=os.environ.get(_LLM_ALLOWS_TRAINING) == "true",
         ),
     )
