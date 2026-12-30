@@ -12,7 +12,7 @@ base is merged. Only the pieces of the same step run at the same time.
 | 1 | D. Release | 0 | `.github/workflows/cd.yml`, `scripts/changed_parts.sh`, deployment section of `README.md` |
 | 1 | E. Screens and map | 0 and the approved visual design | `frontend` |
 | 2 | F. Real time | A, B, C | `backend/src/services/rooms`, `backend/src/api/play.py`, `backend/src/main.py` |
-| 3 | G. Whole match in the browser | E, F | `frontend/src/clients`, `frontend/src/services` |
+| 3 | G. Whole match in the browser | E, F | `frontend/src/clients`, `frontend/src/services`, `frontend/src/start.tsx` |
 | 4 | H. Manuals and videos, in both languages | G and their design | `frontend/src/manual`, `docs/manual` |
 
 ## What each piece delivers
@@ -33,7 +33,13 @@ base is merged. Only the pieces of the same step run at the same time.
   `protocol.ts`, and the change of language in all of them.
 - **F.** WebSocket, one queue and one clock per room, reconnection and recovery
   after a deployment.
-- **G.** The screens over the real server, and a test with several browsers.
+- **G.** The screens over the real server, and a test with several browsers:
+  another `Game` in `start.tsx` instead of `SimulatedGame`. Until something
+  announces the changes of the lobby, it asks for `GET /rooms/current` again and
+  again. Joining twice with the same code or link gives back the same seat. The
+  link of a room is `/#join=TOKEN`, so that the token never reaches the server
+  in an address. The contracts still lack a rematch and the end of an encounter
+  of 30 seconds.
 
 The solo mode is on hold: a match would need about 450 calls to the model, by
 estimate, and the free limit is 50 per day. Nobody builds the second AI yet.

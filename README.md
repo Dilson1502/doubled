@@ -7,8 +7,8 @@ friends shares a station with an impostor, who is one of them, and with an AI
 that takes the place of somebody and writes like that person. The group wins by
 finding every enemy.
 
-This is the base of the project: the parts start and talk to each other, and the
-contracts are written, but there is no game yet. [PLAN.md](docs/PLAN.md) says
+The page has every screen, but it still plays against invented people inside the
+browser: the screens do not use the real rooms yet. [PLAN.md](docs/PLAN.md) says
 what comes next, and [DECISIONS.md](docs/DECISIONS.md) why it is made this way.
 
 ## Usage
@@ -31,6 +31,9 @@ docker compose up --build
 They are only open on this computer. In Adminer, choose the system `PostgreSQL`,
 the server `postgres`, the user `doubled`, the password of `.env` (`local`) and
 the database `doubled`.
+
+To review the screens one by one, with data already in place, open
+http://localhost:8180/?scene=list.
 
 Git ignores `.env`. Never write a real key in `.env.example`.
 
@@ -57,10 +60,18 @@ The first three folders have their own `Dockerfile` and `tests/`, and
 | `services` | Use cases, and the interfaces that they need |
 | `api` | HTTP and WebSocket |
 
-`frontend/src` has `clients` (backend), `components` (what is drawn), `services`
-(logic without DOM), `i18n` (every text, in both languages) and `styles`.
-`protocol.ts` has the types of the messages: a script writes it from
-`backend/src/io/schemas`.
+| Folder of `frontend/src` | Role |
+|---|---|
+| `screens` | One file per screen, without knowing who answers |
+| `components` | What several screens draw: characters, map, chat and buttons |
+| `services` | Logic without DOM: the interface `Game`, what each event changes and the geometry of the map |
+| `simulation` | A `Game` without a server, and the scenes of `?scene=` |
+| `clients` | Requests to the backend |
+| `manual` | Place of the manual and the videos |
+| `i18n` | Every text, in both languages |
+
+`start.tsx` chooses the `Game`. `protocol.ts` has the types of the messages: a
+script writes it from `backend/src/io/schemas`.
 
 ## Contributing
 

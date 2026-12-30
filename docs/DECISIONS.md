@@ -16,6 +16,10 @@
 | One gate for every call to the model | All the rooms share the limits per minute and per day |
 | The server sends codes, not sentences | Each player reads in their language and can change it at any moment |
 | One definition of the messages, in Pydantic | `scripts/generate_types.py` writes the types of the page |
+| The page starts in Spanish only if the browser is in Spanish | English for everybody else, and a button in every screen changes it |
+| The fonts are packages, served by nginx | The page makes no external requests |
+| The screens only know the interface `Game` | The simulated match and the real one use the same screens |
+| The server moves the phases, so those buttons only show the time left | Nobody can end the meeting of the others |
 | Other ports than `groot` | Both can run at the same time |
 
 ## Rules that the owner chose
