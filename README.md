@@ -13,9 +13,7 @@ what comes next, and [DECISIONS.md](docs/DECISIONS.md) why it is made this way.
 
 ## Usage
 
-Only Docker is needed. Copy the settings, write your key of
-[OpenRouter](https://openrouter.ai/settings/keys) in `LLM_API_KEY`, and start
-everything:
+Only Docker is needed. Copy the settings and start everything:
 
 ```sh
 cp .env.example .env
@@ -34,6 +32,12 @@ the database `doubled`.
 
 To review the screens one by one, with data already in place, open
 http://localhost:8180/?scene=list.
+
+The AI starts with fixed answers. To play with a real model, write
+`LLM_PROVIDER=openrouter` and your key of
+[OpenRouter](https://openrouter.ai/settings/keys) in `LLM_API_KEY`. The free
+model also needs `LLM_ALLOWS_TRAINING=true`, which lets its provider train with
+what the players write.
 
 Git ignores `.env`. Never write a real key in `.env.example`.
 
