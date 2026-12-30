@@ -26,6 +26,7 @@
 | The cookie always asks for HTTPS | Browsers also accept it in `http://localhost`, so there is no setting that could be wrong in production. Safari may refuse it there |
 | The page starts in Spanish only if the browser is in Spanish | English for everybody else, and a button in every screen changes it |
 | The fonts are packages, served by nginx | The page makes no external requests |
+| The videos are drawn by the page, with captions and no voice | The language can change in the middle of one, and there are no files to record again. The owner has not confirmed it |
 | The screens only know the interface `Game` | The simulated match and the real one use the same screens |
 | The server moves the phases, so those buttons only show the time left | Nobody can end the meeting of the others |
 | Other ports than `groot` | Both can run at the same time |

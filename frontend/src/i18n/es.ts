@@ -245,6 +245,131 @@ export const ES = {
   share: 'COMPARTIR',
   shared: 'COPIADO',
 
+  // Explain the game in the manual.
+  manualTitle: 'MANUAL',
+  manualIntroduction: 'Léelo en 3 minutos o ve directo a lo que necesitas.',
+  contents: 'Índice',
+  previous: 'ANTES',
+  done: 'LISTO',
+  phases: {
+    map: 'Mapa',
+    meeting: 'Reunión',
+    vote: 'Votos',
+    result: 'Resultado',
+  },
+  manualPages: {
+    goal: {
+      title: 'El objetivo',
+      points: [
+        'Casi todos son tripulantes: reparan, conversan y votan.',
+        'El impostor es un amigo. Sabotea y elimina.',
+        'La IA toma el lugar de alguien y escribe como esa persona.',
+        'La tripulación gana si expulsa a todos los enemigos. Cada enemigo ' +
+          'que siga dentro gana por su cuenta.',
+      ],
+    },
+    round: {
+      title: 'Una ronda',
+      points: [
+        'Mapa: camina, repara y habla con quien esté en tu sala.',
+        'Reunión: todos escriben. Es el momento de acusar y defenderse.',
+        'Votos y resultado: se sabe quién sale o qué acusación falló.',
+        'Son 5 rondas, o 3 si hay un solo enemigo.',
+      ],
+    },
+    map: {
+      title: 'El mapa',
+      points: [
+        'Toca una baldosa y tu personaje camina hasta allí.',
+        'Solo ves a quien está en tu misma sala.',
+        'Reparar toma 5 segundos sin moverte. Con 8 reparaciones, el grupo ' +
+          'recibe una pista.',
+        'Quedarte a solas es peligroso. Ahí atacan los dos enemigos.',
+      ],
+    },
+    votes: {
+      title: 'Votos y vidas',
+      points: [
+        'Votas quién es el impostor y quién es la IA, si los dos siguen en ' +
+          'juego. También puedes votar por Nadie.',
+        'Se acusa a alguien si al menos la mitad vota por su nombre.',
+        'Si la acusación falla, nadie sale. Quienes votaron por ese nombre ' +
+          'pierden una vida.',
+        'Solo tú ves tus vidas. Sin vidas sigues jugando, pero ya no votas.',
+      ],
+    },
+    impostor: {
+      title: 'Si eres el impostor',
+      points: [
+        'Tienes una acción por ronda: sabotear o eliminar.',
+        'Sabotear quita 2 reparaciones y todos saben en qué sala fue.',
+        'Eliminar solo sirve a solas con alguien, desde la ronda 2.',
+        'La IA no es tu aliada. Si intentas eliminarla, fallas y gastas la ' +
+          'acción.',
+      ],
+    },
+    out: {
+      title: 'Si te sacan del juego',
+      points: [
+        'Si la IA te reemplaza, ves lo que ve tu personaje y predices a ' +
+          'quién van a acusar.',
+        'Si expulsan a esa IA, vuelves con al menos una vida.',
+        'Si el impostor te elimina, ya no vuelves, pero lo ves todo.',
+        'No le cuentes a nadie lo que ves.',
+      ],
+    },
+    host: {
+      title: 'Crear una sala',
+      points: [
+        'Elige si habrá IA. Con 4 jugadores, la IA juega sin impostor.',
+        'Elige de 1 a 3 vidas por jugador. Con más vidas es más fácil ' +
+          'descubrir a los enemigos.',
+        'Comparte el link o el código. Nadie tiene que registrarse.',
+        'Cada quien elige su idioma y lo cambia cuando quiera.',
+      ],
+    },
+  },
+
+  // Tell the videos, which have captions instead of a voice.
+  play: 'VER',
+  pause: 'PAUSA',
+  goBack: 'Volver',
+  sceneOf: (n: number, total: number): string => `Escena ${n} de ${total}`,
+  videoTitles: {
+    about: 'Qué es Doubled',
+    votes: 'Votos y vidas',
+    replaced: 'Te reemplazaron',
+    host: 'Crea tu sala',
+  },
+  videoCaptions: {
+    friends: 'Un grupo de amigos entra a una estación.',
+    impostor: 'Uno es el impostor. Sabotea y elimina.',
+    alone: 'Y una IA busca a quien se quede solo.',
+    replaced: 'Toma su lugar y escribe como él.',
+    talk: 'Habla con todos. ¿Quién no recuerda lo que vivieron juntos?',
+    motto: 'Un amigo te está mintiendo. Otro ya no es tu amigo.',
+    twoVotes: 'Tras cada reunión votas dos veces: impostor e IA.',
+    half: 'Si al menos la mitad vota por alguien, lo acusan.',
+    right: 'Si aciertan, el enemigo sale.',
+    wrong: 'Si fallan, nadie sale. Quien votó por ese nombre pierde una vida.',
+    noLives: 'Sin vidas sigues jugando, pero ya no votas.',
+    taken: 'Te quedaste solo y la IA tomó tu lugar.',
+    watch: 'Ahora ella escribe por ti. Tú ves lo que ve tu personaje.',
+    predict: 'Predice a quién van a acusar.',
+    comeBack: 'Si expulsan a la IA, vuelves a jugar.',
+    chooseAi: 'Crea la sala y elige si habrá una IA infiltrada.',
+    chooseLives: 'Elige cuántas vidas tendrá cada jugador.',
+    shareCode: 'Comparte el código o el link con tus amigos.',
+    chooseLanguage: 'Cada quien juega en su idioma y lo cambia cuando quiera.',
+    start: 'Cuando estén todos, empieza.',
+  },
+  videoLines: {
+    askMemory: 'y a dónde fuimos en mi cumple?',
+    forgetMemory: 'uy ni me acuerdo jaja',
+    askName: 'nico eres tú?',
+    pretend: 'obvio jaja quién más',
+  },
+
   // Help at any moment.
   helpTitle: 'AYUDA Y AJUSTES',
   gameGoesOn: 'La partida sigue',
@@ -253,7 +378,6 @@ export const ES = {
     'escribieron.',
   manual: 'Manual del juego',
   videos: 'Videos cortos',
-  comingSoon: 'Muy pronto estará aquí.',
   sound: 'Sonido',
   on: 'SÍ',
   off: 'NO',

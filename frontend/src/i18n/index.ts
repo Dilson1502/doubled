@@ -66,6 +66,15 @@ function subscribe(listener: () => void): () => void {
 }
 
 /**
+ * Get the texts of a language that may not be the one of this player.
+ * @param language The language.
+ * @return Its texts.
+ */
+export function getTexts(language: Language): Texts {
+  return TEXTS[language];
+}
+
+/**
  * Use the language of this player in a component.
  * @return The language and its texts.
  */
