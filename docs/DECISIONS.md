@@ -14,6 +14,11 @@
 | Personal data in `live`, results in `game` | One is deleted with the room, and the other one is kept without names |
 | OpenRouter behind `LlmProvider` | Changing the provider means a new adapter and other variables |
 | One gate for every call to the model | All the rooms share the limits per minute and per day |
+| Every call is written in Postgres before it is sent, and nothing is sent twice | Two processes respect the same limits during a deployment. A retry would take the turn of another room |
+| A match reserves all the calls of its AI before it starts | It never runs out in the middle, unless another program spends the same account |
+| The model answers in JSON, checked by us | The free model says that it does not enforce a schema |
+| Only providers that do not train with the messages | OpenRouter lets each call ask for it, and the free model accepts it |
+| Without an answer, the AI uses a saved sentence or stays silent | The match goes on when the model fails. A silence is normal in a chat |
 | The server sends codes, not sentences | Each player reads in their language and can change it at any moment |
 | One definition of the messages, in Pydantic | `scripts/generate_types.py` writes the types of the page |
 | The token of a link is computed from the identifier of its room | The server can give the link again to whoever joined with the code, without storing it. The identifier is random and never leaves the server |
