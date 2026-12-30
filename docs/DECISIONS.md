@@ -26,4 +26,22 @@
 - A room has one AI at most for now, with the free limits of OpenRouter. The
   messages and the tables admit two, and `MAX_AIS_PER_ROOM` sets the limit.
 
+## Rules that nobody has confirmed
+
+The rules of the game leave these cases open. `backend/src/transforms` decides
+them like this, and each one is easy to change:
+
+- Exactly half of the players in play are enough to accuse, even if all the
+  others vote for nobody. Two names with the same votes are a tie.
+- The group wins if it expelled an enemy and none is left. An impostor who
+  leaves the match does not give the victory, but does not prevent it either.
+- An encounter ends 30 seconds after its first line. The group of that zone can
+  talk again when somebody comes or goes, or in the next round.
+- Everybody goes to the table of the hallway for the meeting, and starts the
+  next round there.
+- An elimination can also happen in the hallway, if there is nobody else.
+- Without AIs, the clue changes in the meeting that announces the elimination,
+  because an earlier change would reveal the moment.
+- Walking a tile takes 250 ms.
+
 The durations and the lives come from estimates, not from real matches.
