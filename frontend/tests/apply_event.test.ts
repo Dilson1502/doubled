@@ -96,14 +96,42 @@ test('a new round opens the rooms and forgets the news', () => {
   expect(match.view.characters[1]?.status).toBe('eliminated');
 });
 
-test('nobody votes again for an enemy that was found', () => {
-  const match = play({
+test('only a view says which enemies are still looked for', () => {
+  const votes: ServerEvent = {
     ...HEADER,
     type: 'votes',
     impostor: countVotes('c4', false),
     ai: countVotes('c3', true),
-  });
+  };
+  expect(play(votes).view.votes).toEqual(['impostor', 'ai']);
+  const view = {...createView(75), votes: ['impostor' as const]};
+  const match = play({...HEADER, type: 'view', view}, votes);
   expect(match.view.votes).toEqual(['impostor']);
+  expect(match.votes?.ai?.is_right).toBe(true);
+});
+
+test('a view instead of the start of the result keeps the lost life', () => {
+  const view = createView(75);
+  const match = play(startPhase('vote'), {
+    ...HEADER,
+    type: 'view',
+    view: {...view, phase: 'result', own: {...view.own, lives: 1}},
+  });
+  expect(match.livesBeforeVote).toBe(2);
+});
+
+test('a view tells who was eliminated, once', () => {
+  const view = createView(75);
+  const characters = view.characters.map((other) =>
+    other.id === 'c2' ? {...other, status: 'eliminated' as const} : other,
+  );
+  const event: ServerEvent = {
+    ...HEADER,
+    type: 'view',
+    view: {...view, characters},
+  };
+  expect(play(event, event).eliminated).toEqual(['c2']);
+  expect(play(event, startPhase('map', 3), event).eliminated).toEqual([]);
 });
 
 test('a prediction counts only when the group accuses that character', () => {

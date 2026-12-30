@@ -535,6 +535,13 @@ export class SimulatedGame implements Game {
       };
     };
     const tallies = {impostor: count('impostor'), ai: count('ai')};
+    const left = view.votes.filter((role) => !tallies[role]?.is_right);
+    const current = this.getView();
+    if (current && left.length < view.votes.length) {
+      // Send a whole view, like the server: no event carries these votes.
+      const now = Date.now();
+      this.emit({type: 'view', view: {...current, votes: left, now_ms: now}});
+    }
     this.emit({type: 'votes', ...tallies});
     if (lives < view.own.lives) {
       this.changeOwn({lives: Math.max(0, lives), can_vote: lives > 0});

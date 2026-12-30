@@ -15,7 +15,32 @@ import type {
 import type {GameState, MatchState} from './game.ts';
 
 /**
- * Create what the browser knows after receiving a whole view.
+ * List who was eliminated since the last meeting. A whole view does not say it,
+ * so compare it with the one before.
+ * @param view The new view.
+ * @param previous What the browser knew before.
+ * @return Their identifiers.
+ */
+function findEliminated(
+  view: PlayerView,
+  previous: MatchState,
+): ReadonlyArray<string> {
+  const known = view.round === previous.view.round ? previous.eliminated : [];
+  const before = new Set(
+    previous.view.characters
+      .filter(({status}) => status === 'eliminated')
+      .map(({id}) => id),
+  );
+  const found = view.characters.filter(
+    ({id, status}) => status === 'eliminated' && !before.has(id),
+  );
+  return [...known, ...found.map(({id}) => id)];
+}
+
+/**
+ * Create what the browser knows after receiving a whole view. The server sends
+ * one after connecting, and also in the middle of a match when no other event
+ * explains the change, even instead of the start of a phase.
  * @param view The view.
  * @param receivedAt Time of the browser, in milliseconds.
  * @param previous What it knew before, or null.
@@ -26,9 +51,7 @@ export function openMatch(
   receivedAt: number,
   previous: MatchState | null = null,
 ): MatchState {
-  // Keep the predictions when the same match comes back.
-  const isSame = previous?.view.own.character === view.own.character;
-  return {
+  const opened: MatchState = {
     view,
     clockOffsetMs: view.now_ms - receivedAt,
     walks: {},
@@ -37,10 +60,28 @@ export function openMatch(
     sabotaged: null,
     livesBeforeVote: view.own.lives,
     votes: null,
-    prediction: isSame ? previous.prediction : null,
-    hits: isSame ? previous.hits : 0,
+    prediction: null,
+    hits: 0,
     rejection: null,
     ending: null,
+  };
+  const isSameMatch =
+    previous !== null &&
+    previous.ending === null &&
+    previous.view.own.character === view.own.character &&
+    previous.view.round <= view.round;
+  if (!isSameMatch) return opened;
+  const isSamePhase =
+    previous.view.phase === view.phase && previous.view.round === view.round;
+  return {
+    ...opened,
+    oldLines: isSamePhase ? previous.oldLines : previous.view.chat.length,
+    eliminated: findEliminated(view, previous),
+    sabotaged: isSamePhase ? previous.sabotaged : null,
+    livesBeforeVote:
+      view.phase === 'result' ? previous.livesBeforeVote : view.own.lives,
+    prediction: previous.prediction,
+    hits: previous.hits,
   };
 }
 
@@ -103,7 +144,8 @@ function startPhase(match: MatchState, event: PhaseStarted): MatchState {
 }
 
 /**
- * Keep the result of the votes and check the prediction of this player.
+ * Keep the result of the votes and check the prediction of this player. The view
+ * says which enemies are still looked for: never deduce it from the result.
  * @param match State of the match.
  * @param event The event.
  * @return The new state.
@@ -114,10 +156,6 @@ function countVotes(match: MatchState, event: VotesCounted): MatchState {
   const isHit = isAccused(event.impostor) || isAccused(event.ai);
   return {
     ...match,
-    view: {
-      ...match.view,
-      votes: match.view.votes.filter((role) => !event[role]?.is_right),
-    },
     votes: event,
     hits: match.hits + (isHit ? 1 : 0),
     prediction: null,
