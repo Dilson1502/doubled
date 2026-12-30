@@ -30,6 +30,8 @@ type ProblemCode = Literal[
     "invalid_options",
     "too_many_attempts",
     "ai_quota",
+    "match_started",
+    "unavailable",
 ]
 type RejectionCode = Literal[
     "invalid_message",

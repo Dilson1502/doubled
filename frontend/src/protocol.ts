@@ -229,7 +229,7 @@ export interface Problem {
   readonly quota: QuotaProblem | null;
 }
 
-export type ProblemCode = 'invalid_request' | 'no_session' | 'room_not_found' | 'room_full' | 'already_seated' | 'name_taken' | 'not_host' | 'not_ready' | 'invalid_options' | 'too_many_attempts' | 'ai_quota';
+export type ProblemCode = 'invalid_request' | 'no_session' | 'room_not_found' | 'room_full' | 'already_seated' | 'name_taken' | 'not_host' | 'not_ready' | 'invalid_options' | 'too_many_attempts' | 'ai_quota' | 'match_started' | 'unavailable';
 
 /** Show what everybody knows about a character. */
 export interface PublicCharacter {

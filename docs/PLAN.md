@@ -79,3 +79,7 @@ need a migration, B goes first.
 Only the station and the health check exist in the base. Every error answers
 `Problem`. The browser never says in which room it is: the server takes it from
 the seat of the cookie.
+
+Once the match starts, the requests of the waiting room answer `match_started`,
+and the page opens the WebSocket. When the database does not answer, they answer
+`unavailable`, and the page may try again.
