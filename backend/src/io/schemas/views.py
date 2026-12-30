@@ -154,6 +154,10 @@ class PlayerView(wire.WireModel):
         repairs_goal: Repairs that give the clue.
         clue: Zone where an AI took its victim or, without AIs, of the last
             elimination. It is empty until the repairs are complete.
+        repaired_rooms: Rooms already repaired in this round, which nobody can
+            repair again until the next one.
+        votes: Enemies that the group still votes for. One leaves the list when
+            the group finds it, so a browser that comes back knows what to ask.
         own: What only this player knows.
         characters: Every character of the match.
         positions: The characters that this player can see now.
@@ -169,6 +173,8 @@ class PlayerView(wire.WireModel):
     repairs: int
     repairs_goal: int
     clue: names.Zone | None
+    repaired_rooms: tuple[names.Room, ...]
+    votes: tuple[names.EnemyRole, ...]
     own: Secrets
     characters: tuple[PublicCharacter, ...]
     positions: tuple[Position, ...]
