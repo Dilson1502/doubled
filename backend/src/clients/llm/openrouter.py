@@ -42,12 +42,15 @@ def _read_wait(headers: Mapping[str, Any]) -> float | None:
     return None
 
 
-def _build_body(model: str, request: llm.ChatRequest) -> dict[str, Any]:
+def _build_body(
+    model: str, request: llm.ChatRequest, allows_training: bool
+) -> dict[str, Any]:
     """Write a request in the format of the provider.
 
     Args:
         model: Identifier of the model.
         request: Conversation and limits.
+        allows_training: Whether the provider may train with the texts.
 
     Returns:
         The body, ready for JSON.
@@ -62,8 +65,9 @@ def _build_body(model: str, request: llm.ChatRequest) -> dict[str, Any]:
         "temperature": request.temperature,
         # Turn off the reasoning: it makes the answer slower and longer.
         "reasoning": {"enabled": False},
-        # Refuse the providers that train with what the players write.
-        "provider": {"data_collection": "deny"},
+        # Refuse the providers that train with what the players write, unless
+        # the settings accept it. A model without any other answers a 404.
+        "provider": {"data_collection": "allow" if allows_training else "deny"},
     }
     if request.json_schema is not None:
         body["response_format"] = {
@@ -164,6 +168,7 @@ class OpenRouterProvider:
             transport: Replacement of the network, for the tests.
         """
         self.model = llm_settings.model
+        self._allows_training = llm_settings.allows_training
         self._client = httpx.AsyncClient(
             base_url=llm_settings.base_url,
             headers={"Authorization": f"Bearer {llm_settings.api_key}"},
@@ -187,7 +192,7 @@ class OpenRouterProvider:
         try:
             response = await self._client.post(
                 _CHAT_PATH,
-                json=_build_body(self.model, request),
+                json=_build_body(self.model, request, self._allows_training),
                 timeout=request.timeout_s,
             )
         except httpx.TimeoutException:
