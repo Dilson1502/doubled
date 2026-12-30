@@ -1,5 +1,6 @@
 """Test each rule of the match."""
 
+import dataclasses
 import json
 
 import pytest
@@ -627,3 +628,15 @@ def test_two_characters_who_cross_a_door_together_see_each_other() -> None:
     ]
     assert walks
     assert walks[-1][-1] == kitchen
+
+
+def test_two_last_repairs_at_the_same_time_stop_at_the_goal() -> None:
+    match = match_tools.create_match(5, 0)
+    one, two = match.characters[0].id, match.characters[1].id
+    match = match_tools.send(match, {one: "kitchen", two: "storage"})
+    match = dataclasses.replace(match, repairs=rules.REPAIRS_GOAL - 1)
+    for character_id in (one, two):
+        match = match_tools.act(match, character_id, actions.Repair(id="a"))
+    match = match_tools.wait(match, 5_000)
+    assert match.repairs == rules.REPAIRS_GOAL
+    assert match.current.repaired == {"kitchen", "storage"}
