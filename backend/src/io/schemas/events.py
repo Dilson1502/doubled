@@ -208,12 +208,17 @@ class RevealedEnemy(wire.WireModel):
         character: Identifier of the character.
         role: What it was.
         has_won: Whether it was still in play at the end.
+        replaced_round: Round when an AI took the character, or nothing for
+            the impostor.
+        expelled_round: Round when the group expelled it, or nothing.
         lines: What an AI said through the character.
     """
 
     character: str
     role: names.EnemyRole
     has_won: bool
+    replaced_round: int | None
+    expelled_round: int | None
     lines: tuple[views.ChatLine, ...]
 
 

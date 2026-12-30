@@ -54,6 +54,10 @@ estimate, and the free limit is 50 per day. Nobody builds the second AI yet.
 | Tables | `database/migrations/versions` | B, C, F |
 | Settings | `backend/src/config/settings.py`, `.env.example` | B, C, D |
 
+`PlayerView.repaired_rooms`, `PlayerView.votes`, `RevealedEnemy.replaced_round`
+and `RevealedEnemy.expelled_round` arrived after the base. They affect A, which
+fills them in, C, which reads the view, and E, which draws them.
+
 Whoever needs to change one opens a small pull request with only that change,
 and the others rebase after it is merged. C needs no new table. If two pieces
 need a migration, B goes first.

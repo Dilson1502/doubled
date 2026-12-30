@@ -201,6 +201,8 @@ export interface PlayerView {
   readonly repairs: number;
   readonly repairs_goal: number;
   readonly clue: Zone | null;
+  readonly repaired_rooms: ReadonlyArray<Room>;
+  readonly votes: ReadonlyArray<EnemyRole>;
   readonly own: Secrets;
   readonly characters: ReadonlyArray<PublicCharacter>;
   readonly positions: ReadonlyArray<Position>;
@@ -277,6 +279,8 @@ export interface RevealedEnemy {
   readonly character: string;
   readonly role: EnemyRole;
   readonly has_won: boolean;
+  readonly replaced_round: number | null;
+  readonly expelled_round: number | null;
   readonly lines: ReadonlyArray<ChatLine>;
 }
 

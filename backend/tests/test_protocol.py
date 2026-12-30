@@ -63,3 +63,16 @@ def test_the_interview_needs_every_answer_and_the_notice() -> None:
 def test_options_out_of_range_are_rejected(lives: int, ais: int) -> None:
     with pytest.raises(pydantic.ValidationError):
         views.RoomOptions(lives=lives, ais=ais)
+
+
+def test_the_end_tells_when_each_enemy_came_and_left() -> None:
+    enemy = events.RevealedEnemy(
+        character="c1",
+        role="ai",
+        has_won=False,
+        replaced_round=1,
+        expelled_round=2,
+        lines=(),
+    )
+    event = events.MatchEnded(gen=1, n=9, crew_has_won=True, enemies=(enemy,))
+    assert _EVENTS.validate_json(event.model_dump_json()) == event
