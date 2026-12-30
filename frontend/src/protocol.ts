@@ -88,6 +88,15 @@ export interface Eliminate {
   readonly target: string;
 }
 
+/** Start the clock of a conversation, or forget it. */
+export interface EncounterChanged {
+  readonly v: 1;
+  readonly gen: number;
+  readonly n: number;
+  readonly type: 'encounter';
+  readonly ends_at_ms: number | null;
+}
+
 export type EnemyRole = 'impostor' | 'ai';
 
 /** Hold a block that nobody can cross. */
@@ -202,6 +211,7 @@ export interface PlayerView {
   readonly repairs_goal: number;
   readonly clue: Zone | null;
   readonly repaired_rooms: ReadonlyArray<Room>;
+  readonly encounter_ends_at_ms: number | null;
   readonly votes: ReadonlyArray<EnemyRole>;
   readonly own: Secrets;
   readonly characters: ReadonlyArray<PublicCharacter>;
@@ -328,7 +338,7 @@ export interface SecretsChanged {
   readonly own: Secrets;
 }
 
-export type ServerEvent = LobbyChanged | ViewReplaced | PhaseStarted | CharacterWalked | CharacterAppeared | CharacterVanished | CharacterSpoke | RepairsChanged | StatusChanged | SecretsChanged | VotesCounted | MatchEnded | ActionRejected;
+export type ServerEvent = LobbyChanged | ViewReplaced | PhaseStarted | CharacterWalked | CharacterAppeared | CharacterVanished | CharacterSpoke | EncounterChanged | RepairsChanged | StatusChanged | SecretsChanged | VotesCounted | MatchEnded | ActionRejected;
 
 /** Choose the language of this player only. Nobody else is told. */
 export interface SetLanguage {
