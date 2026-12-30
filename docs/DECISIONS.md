@@ -20,6 +20,8 @@
 | Wrong keys and new rooms are limited by network address, in memory | A guest can drop the cookie to start again, and there is a single process. The limits are wide because friends share a network |
 | The cookie always asks for HTTPS | Browsers also accept it in `http://localhost`, so there is no setting that could be wrong in production. Safari may refuse it there |
 | Other ports than `groot` | Both can run at the same time |
+| The secrets of the release belong to the repository, not to an environment | The plan of GitHub has no environments for private repositories |
+| Each release copies the settings of the model from GitHub to Railway | The owner fills them in at one place |
 
 ## Rules that the owner chose
 
