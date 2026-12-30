@@ -20,6 +20,27 @@ from src.transforms import walking
 _UNNUMBERED: Final = 0
 
 
+def _can_see_path(
+    match: match_state.Match,
+    participant: match_state.Participant,
+    character: match_state.Character,
+) -> bool:
+    """Tell whether a participant sees where a walk ends.
+
+    Args:
+        match: State of the match.
+        participant: Who looks.
+        character: Who walks.
+
+    Returns:
+        Whether it is their own character, or they see the whole station. The
+        others only see the path up to the door.
+    """
+    return character.id == participant.character or player_view.can_see_all(
+        match, participant
+    )
+
+
 def _show_walk(
     match: match_state.Match,
     participant: match_state.Participant,
@@ -42,11 +63,7 @@ def _show_walk(
         step = walking.count_steps(walk, match.now_ms)
         path = walk.path[step:]
         started_at_ms = walk.started_at_ms + step * walking.STEP_MS
-    is_complete = (
-        character.id == participant.character
-        or player_view.can_see_all(match, participant)
-    )
-    if not is_complete:
+    if not _can_see_path(match, participant, character):
         path = tuple(
             itertools.takewhile(
                 lambda tile: walking.get_zone(tile) == character.zone, path
@@ -102,7 +119,15 @@ def _compare_positions(
             previous, after.now_ms
         )
         has_turned = previous is None or previous.walk != character.walk
-        if has_turned and (is_walking or (was_walking and not has_appeared)):
+        # Show the rest of the path to whoever crosses a door at the same time.
+        has_crossed = (
+            previous is not None
+            and previous.zone != character.zone
+            and not _can_see_path(after, participant, character)
+        )
+        if (has_turned or has_crossed) and (
+            is_walking or (was_walking and not has_appeared)
+        ):
             yield _show_walk(after, participant, character)
 
 
@@ -305,22 +330,15 @@ def _is_explained(before: match_state.Match, after: match_state.Match) -> bool:
         after: New state.
 
     Returns:
-        Whether they do. A repair brings the clue, and a right accusation ends
-        a vote. Nothing tells that the clue is about another elimination, or
-        that a vote ends because the impostor left.
+        Whether they do. A repair brings the clue, but nothing tells that it is
+        about another elimination, or that a vote will not be asked anymore.
     """
     has_repair = before.current.repaired != after.current.repaired
-    has_new_clue = player_view.get_clue(before) != player_view.get_clue(after)
-    result = after.current.result
-    found = set()
-    if result and result != before.current.result:
-        if result.impostor and result.impostor.is_right:
-            found.add("impostor")
-        if result.ai and result.ai.is_right:
-            found.add("ai")
-    expected = set(player_view.list_votes(before)) - found
-    has_expected_votes = expected == set(player_view.list_votes(after))
-    return (has_repair or not has_new_clue) and has_expected_votes
+    has_same_clue = player_view.get_clue(before) == player_view.get_clue(after)
+    has_same_votes = player_view.list_votes(before) == player_view.list_votes(
+        after
+    )
+    return has_same_votes and (has_repair or has_same_clue)
 
 
 def _compare_states(

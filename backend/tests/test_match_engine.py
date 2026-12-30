@@ -602,3 +602,28 @@ def test_the_clue_of_a_match_without_ai_waits_for_the_meeting() -> None:
     assert player_view.build_view(match, viewer).clue is None
     match = match_tools.skip_to(match, "meeting")
     assert player_view.build_view(match, viewer).clue == "kitchen"
+
+
+def test_two_characters_who_cross_a_door_together_see_each_other() -> None:
+    match = match_tools.create_match(5, 0)
+    one, two = match.characters[1], match.characters[2]
+    match = match_tools.act(match, two.id, actions.Move(id="a", to=one.tile))
+    match = match_tools.wait(match, 1_000)
+    kitchen = match_tools.STOPS["kitchen"]
+    for who in (one.id, two.id):
+        match = match_tools.act(match, who, actions.Move(id="a", to=kitchen))
+    found = player_events.build_events(
+        match,
+        match_engine.advance(match, match.now_ms + 10_000).steps,
+        match_state.Participant(one.id),
+        1,
+        1,
+    )
+    walks = [
+        event.path
+        for event in found
+        if isinstance(event, events.CharacterWalked)
+        and event.character == two.id
+    ]
+    assert walks
+    assert walks[-1][-1] == kitchen

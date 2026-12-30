@@ -409,13 +409,6 @@ class Browser:
                     self._view["repaired_rooms"] = tuple(
                         sorted({*self._view["repaired_rooms"], event.room})
                     )
-            case events.VotesCounted():
-                counts = {"impostor": event.impostor, "ai": event.ai}
-                self._view["votes"] = tuple(
-                    role
-                    for role in self._view["votes"]
-                    if not ((count := counts[role]) and count.is_right)
-                )
             case events.StatusChanged():
                 self._view["characters"] = tuple(
                     c.model_copy(update={"status": event.status})
