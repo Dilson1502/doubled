@@ -81,6 +81,7 @@ need a migration, B goes first.
 | `PUT /api/v1/rooms/current/options` | `RoomOptions` | `LobbyView` |
 | `PUT /api/v1/rooms/current/interview` | `InterviewRequest` | `LobbyView` |
 | `POST /api/v1/rooms/current/start` | | Nothing |
+| `POST /api/v1/rooms/current/rematch` | | Nothing |
 | `DELETE /api/v1/rooms/current/seat` | | Nothing |
 | `WS /api/v1/play` | `ClientAction` | `ServerEvent` |
 
@@ -93,3 +94,23 @@ the seat of the cookie.
 Once the match starts, the requests of the waiting room answer `match_started`,
 and the page opens the WebSocket. When the database does not answer, they answer
 `unavailable`, and the page may try again.
+
+### The WebSocket
+
+- The first message of each connection is always whole: `lobby` while the room
+  waits, and `view` during a match. So a browser that comes back does not have
+  to say what it had received. `n` starts at 1 in each connection.
+- After `start`, everybody receives a `view`. After `rematch`, everybody
+  receives a `lobby`: the same seats, link and interviews, with a new code.
+  The host asks for it, when the match has ended, or anybody if the host is not
+  connected.
+- Nothing shortens a vote or a result: they end with their clock. If a vote
+  ended when everybody has voted, its length would tell how many can vote.
+- Send a `heartbeat` every 10 seconds. After 25 without any message, the server
+  closes the connection.
+
+| Closing code | Meaning | What the browser does |
+|---|---|---|
+| 4001 | There is no seat: no cookie, the player left or the room closed | Go to the start |
+| 4002 | The same player opened the game somewhere else | Say it, and do not come back alone |
+| 1012, 1013 or any other | The server restarts, or the connection is slow or lost | Connect again after 0.5, 1, 2 and 4 seconds, and then every 5 |
