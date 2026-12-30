@@ -7,9 +7,8 @@ friends shares a station with an impostor, who is one of them, and with an AI
 that takes the place of somebody and writes like that person. The group wins by
 finding every enemy.
 
-The page has every screen, but it still plays against invented people inside the
-browser: the screens do not use the real rooms yet. [PLAN.md](docs/PLAN.md) says
-what comes next, and [DECISIONS.md](docs/DECISIONS.md) why it is made this way.
+[PLAN.md](docs/PLAN.md) says what comes next, and
+[DECISIONS.md](docs/DECISIONS.md) why it is made this way.
 
 ## Usage
 
@@ -33,7 +32,8 @@ the server `postgres`, the user `doubled`, the password of `.env` (`local`) and
 the database `doubled`.
 
 To review the screens one by one, with data already in place, open
-http://localhost:8180/?scene=list.
+http://localhost:8180/?scene=list. To play alone against invented people, without
+using the server, open http://localhost:8180/?scene=demo.
 
 Git ignores `.env`. Never write a real key in `.env.example`.
 
@@ -64,13 +64,13 @@ The first three folders have their own `Dockerfile` and `tests/`, and
 |---|---|
 | `screens` | One file per screen, without knowing who answers |
 | `components` | What several screens draw: characters, map, chat and buttons |
-| `services` | Logic without DOM: the interface `Game`, what each event changes and the geometry of the map |
+| `services` | Logic without DOM: the interface `Game`, the game over the server, what each event changes and the geometry of the map |
 | `simulation` | A `Game` without a server, and the scenes of `?scene=` |
-| `clients` | Requests to the backend |
+| `clients` | Requests to the backend, and the WebSocket |
 | `manual` | Place of the manual and the videos |
 | `i18n` | Every text, in both languages |
 
-`start.tsx` chooses the `Game`. `protocol.ts` has the types of the messages: a
+`start.tsx` chooses the `Game`: `OnlineGame`, or `SimulatedGame` with `?scene=`. `protocol.ts` has the types of the messages: a
 script writes it from `backend/src/io/schemas`.
 
 ## Contributing

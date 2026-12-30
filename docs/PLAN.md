@@ -33,13 +33,9 @@ base is merged. Only the pieces of the same step run at the same time.
   `protocol.ts`, and the change of language in all of them.
 - **F.** WebSocket, one queue and one clock per room, reconnection and recovery
   after a deployment.
-- **G.** The screens over the real server, and a test with several browsers:
-  another `Game` in `start.tsx` instead of `SimulatedGame`. Until something
-  announces the changes of the lobby, it asks for `GET /rooms/current` again and
-  again. Joining twice with the same code or link gives back the same seat. The
-  link of a room is `/#join=TOKEN`, so that the token never reaches the server
-  in an address. The contracts still lack a rematch and the end of an encounter
-  of 30 seconds.
+- **G.** The screens over the real server, and a test with several browsers. The
+  link of a room is `/#join=TOKEN`, so that the token never reaches the server in
+  an address.
 
 The solo mode is on hold: a match would need about 450 calls to the model, by
 estimate, and the free limit is 50 per day. Nobody builds the second AI yet.
