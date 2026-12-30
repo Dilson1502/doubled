@@ -76,3 +76,11 @@ def test_the_end_tells_when_each_enemy_came_and_left() -> None:
     )
     event = events.MatchEnded(gen=1, n=9, crew_has_won=True, enemies=(enemy,))
     assert _EVENTS.validate_json(event.model_dump_json()) == event
+
+
+@pytest.mark.parametrize("ends_at_ms", [None, 1_000])
+def test_the_clock_of_a_conversation_can_be_forgotten(
+    ends_at_ms: int | None,
+) -> None:
+    event = events.EncounterChanged(gen=1, n=2, ends_at_ms=ends_at_ms)
+    assert _EVENTS.validate_json(event.model_dump_json()) == event

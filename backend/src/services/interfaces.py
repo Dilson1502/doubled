@@ -256,6 +256,24 @@ class RoomRepository(Protocol):
         """
         ...
 
+    async def open_again(self, lease: sessions.Lease, code: str) -> bool:
+        """Forget a finished match, so that the room waits for another one.
+
+        The seats, the interviews, the options and the link stay. The room gets
+        a whole life again, and no process has it.
+
+        Args:
+            lease: Current permission.
+            code: New short code.
+
+        Returns:
+            Whether the room still belonged to this process.
+
+        Raises:
+            CodeTakenError: If another room has the same code.
+        """
+        ...
+
     async def delete(self, room_id: uuid.UUID) -> None:
         """Delete a room with its seats and interviews.
 

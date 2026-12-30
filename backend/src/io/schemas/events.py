@@ -126,6 +126,18 @@ class CharacterSpoke(_Event):
     line: views.ChatLine
 
 
+class EncounterChanged(_Event):
+    """Start the clock of a conversation, or forget it.
+
+    Attributes:
+        type: Fixed value.
+        ends_at_ms: The same time as in the view.
+    """
+
+    type: Literal["encounter"] = "encounter"
+    ends_at_ms: int | None
+
+
 class RepairsChanged(_Event):
     """Update the progress of the repairs.
 
@@ -258,6 +270,7 @@ type ServerEvent = Annotated[
     | CharacterAppeared
     | CharacterVanished
     | CharacterSpoke
+    | EncounterChanged
     | RepairsChanged
     | StatusChanged
     | SecretsChanged
