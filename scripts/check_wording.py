@@ -34,14 +34,14 @@ _VERBS = frozenset(
         pivot place plan predict prepare press prevent print produce project
         provide publish put query quote rank read recognize record refuse reject
         release remember remind remove render renew repair repeat replace report
-        represent request require restore return reuse reveal round run sabotage
-        save say score search select send separate serve set share shift shorten
-        show shrink shuffle simplify skip solve sort speak split spread
-        standardize start stop store style submit subscribe subtract sum
-        summarize swap act advance bring deal delay expel number play receive
-        resolve simulate undo vote
+         represent request require reserve restore return reuse reveal round run
+         sabotage save say score search select send separate serve set share
+         shift shorten show shrink shuffle simplify skip solve sort speak spend
+         split spread standardize start stop store style submit subscribe
+         subtract sum summarize swap act advance bring deal delay expel number
+         play receive resolve simulate undo
         take talk tell test title train transform translate treat turn update
-        use validate wait walk warn weight write
+        use validate vote wait walk warn weight write
         """,
     )
 )
