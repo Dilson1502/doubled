@@ -304,6 +304,11 @@ def _compare_facts(
     if result and result != before.current.result:
         yield _show_result(result)
     yield from _compare_repairs(before, after)
+    encounter_end = player_view.find_encounter_end(after, participant)
+    if encounter_end != player_view.find_encounter_end(before, participant):
+        yield events.EncounterChanged(
+            gen=_UNNUMBERED, n=_UNNUMBERED, ends_at_ms=encounter_end
+        )
     known: tuple[views.PublicCharacter, ...] = player_view.list_characters(
         before, participant
     )

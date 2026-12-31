@@ -11,6 +11,7 @@ import httpx
 import pytest
 
 from src.io import postgres
+from src.io.schemas import sessions
 
 pytestmark = pytest.mark.anyio
 
@@ -405,3 +406,22 @@ async def test_the_answers_are_saved_and_replaced(
     seats = await app.state.sessions.list_seats(await _find_room_id(app, code))
     saved = await app.state.sessions.read_interview(seats[0].id)
     assert saved.answers == ("ñ 🙂", "b", "c", "d")
+
+
+async def test_a_room_opens_again_after_a_match(
+    app: fastapi.FastAPI, open_browser: OpenBrowser
+) -> None:
+    host = open_browser()
+    room = (await _create(host)).json()
+    room_id = await _start(app, room["lobby"]["code"])
+    rooms = app.state.rooms
+    row = await _query(
+        app, "SELECT owner, epoch FROM live.rooms WHERE id = %s", room_id
+    )
+    lease = sessions.Lease(room_id, *row[0])
+    assert await rooms.open_again(lease, "ZZZZ")
+    found = await rooms.find(room_id)
+    assert (found.status, found.code) == ("waiting", "ZZZZ")
+    # Let nobody write with the old permission.
+    assert not await rooms.save_state(lease, {})
+    assert (await _fetch_lobby(host))["seats"][0]["is_host"]

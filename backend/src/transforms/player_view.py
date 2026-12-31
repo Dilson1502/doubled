@@ -5,12 +5,15 @@ are made of the same parts as the view.
 """
 
 from collections.abc import Iterable
+from typing import Final
 
 from src.config import rules
 from src.io.schemas import names
 from src.io.schemas import views
 from src.transforms import match_state
 from src.transforms import walking
+
+_MS: Final = 1000
 
 
 def can_see_all(
@@ -246,6 +249,26 @@ def get_clue(match: match_state.Match) -> names.Zone | None:
     return match.clue if match.is_clue_open else None
 
 
+def find_encounter_end(
+    match: match_state.Match, participant: match_state.Participant
+) -> int | None:
+    """Find when the conversation of the zone of a character ends.
+
+    Args:
+        match: State of the match.
+        participant: Who looks.
+
+    Returns:
+        The time, which may have passed, or nothing when nobody has talked
+        there or the participant cannot talk again in this match.
+    """
+    if match.phase != "map" or can_see_all(match, participant):
+        return None
+    own = match_state.get_character(match, participant.character)
+    started = match.current.encounters.get(own.zone)
+    return None if started is None else started + rules.ENCOUNTER_S * _MS
+
+
 def list_votes(match: match_state.Match) -> tuple[names.EnemyRole, ...]:
     """List the enemies that the group still votes for.
 
@@ -289,6 +312,7 @@ def build_view(
         clue=get_clue(match),
         # Sort them: the order of a set changes from one process to another.
         repaired_rooms=tuple(sorted(match.current.repaired)),
+        encounter_ends_at_ms=find_encounter_end(match, participant),
         votes=list_votes(match),
         own=build_secrets(match, participant),
         characters=list_characters(match, participant),

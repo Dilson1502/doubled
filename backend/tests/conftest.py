@@ -18,8 +18,8 @@ _SITE = "https://testserver"
 type OpenBrowser = Callable[[], httpx.AsyncClient]
 
 
-def _create_app(database_url: str) -> fastapi.FastAPI:
-    """Create the application, without a model.
+def create_app(database_url: str) -> fastapi.FastAPI:
+    """Create the application, with a simulated model.
 
     Args:
         database_url: Address of Postgres.
@@ -28,7 +28,7 @@ def _create_app(database_url: str) -> fastapi.FastAPI:
         The application.
     """
     llm = settings.LlmSettings(
-        "none", "http://localhost", "none", 1, 1, 1, "key"
+        "simulated", "http://localhost", "none", 1_000, 1_000_000, 40, "key"
     )
     return application.create_app(settings.Settings(database_url, 1, llm))
 
@@ -51,7 +51,7 @@ def _client() -> testclient.TestClient:
         The client.
     """
     return testclient.TestClient(
-        _create_app("postgresql://unused"), base_url=_SITE
+        create_app("postgresql://unused"), base_url=_SITE
     )
 
 
@@ -71,7 +71,7 @@ async def _app(anyio_backend: str) -> AsyncIterator[fastapi.FastAPI]:
     del anyio_backend
     if _DATABASE_URL not in os.environ:
         pytest.skip("there is no database")
-    app = _create_app(os.environ[_DATABASE_URL])
+    app = create_app(os.environ[_DATABASE_URL])
     async with app.router.lifespan_context(app):
         yield app
 
