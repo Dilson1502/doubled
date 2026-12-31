@@ -9,7 +9,7 @@ import type {ReactElement} from 'react';
 import {HelpContext} from './components/bar.tsx';
 import {useLanguage} from './i18n/index.ts';
 import {Manual, Videos} from './manual/index.tsx';
-import type {RoomOptions} from './protocol.ts';
+import type {ModelProvider, RoomOptions} from './protocol.ts';
 import {Help} from './screens/help.tsx';
 import {Home} from './screens/home.tsx';
 import {Interview} from './screens/interview.tsx';
@@ -35,6 +35,7 @@ const HOME: Step = {name: 'home'};
 
 interface Props {
   readonly game: Game;
+  readonly provider: ModelProvider;
   readonly firstStep?: Step;
   /** Open the conversation instead of the map, to look at that screen. */
   readonly startsTalking?: boolean;
@@ -46,11 +47,13 @@ interface Props {
  */
 function Entrance({
   game,
+  provider,
   step,
   onStep,
   onManual,
 }: {
   readonly game: Game;
+  readonly provider: ModelProvider;
   readonly step: Step;
   readonly onStep: (step: Step) => void;
   readonly onManual: () => void;
@@ -94,7 +97,14 @@ function Entrance({
     if (step.name === 'create') game.createRoom(name, language, step.options);
     else game.joinRoom(name, language, step.key);
   };
-  return <Notice problem={problem} onAccept={accept} onBack={goHome} />;
+  return (
+    <Notice
+      provider={provider}
+      problem={problem}
+      onAccept={accept}
+      onBack={goHome}
+    />
+  );
 }
 
 /**
@@ -158,6 +168,7 @@ function WaitingRoom({
  */
 export function App({
   game,
+  provider,
   firstStep = HOME,
   startsTalking = false,
 }: Props): ReactElement {
@@ -207,6 +218,7 @@ export function App({
     current = (
       <Entrance
         game={game}
+        provider={provider}
         step={step}
         onStep={setStep}
         onManual={() => open('manual')}
@@ -241,7 +253,9 @@ export function App({
       )}
       {isConnected && overlay === 'manual' && <Manual onClose={close} />}
       {isConnected && overlay === 'videos' && <Videos onClose={close} />}
-      {isConnected && overlay === 'privacy' && <Privacy onClose={close} />}
+      {isConnected && overlay === 'privacy' && (
+        <Privacy provider={provider} onClose={close} />
+      )}
     </HelpContext>
   );
 }

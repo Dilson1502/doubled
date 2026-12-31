@@ -22,6 +22,8 @@ import type {SceneName} from '../src/simulation/scenes.ts';
 import {Start} from '../src/start.tsx';
 import {STATION} from './station.ts';
 
+const PROVIDER = {name: 'example', model: 'example/one', may_train: false};
+
 beforeEach(() => {
   setLanguage('es');
   history.replaceState(null, '', '/');
@@ -57,17 +59,26 @@ function write(name: string, value: string): void {
 function openScene(name: SceneName): SimulatedGame {
   const game = new SimulatedGame(STATION, name);
   vi.spyOn(game, 'act');
-  render(<App game={game} startsTalking={name.startsWith('encounter')} />);
+  render(
+    <App
+      provider={PROVIDER}
+      game={game}
+      startsTalking={name.startsWith('encounter')}
+    />,
+  );
   return game;
 }
 
-/** Answer like a server that does not know this browser. */
-function prepareServer(): void {
-  vi.stubGlobal('fetch', async (url: string) =>
-    url.endsWith('/station')
-      ? Response.json(STATION)
-      : Response.json({code: 'no_session', quota: null}, {status: 401}),
-  );
+/**
+ * Answer like a server that does not know this browser.
+ * @param provider Who receives the texts.
+ */
+function prepareServer(provider = PROVIDER): void {
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.endsWith('/station')) return Response.json(STATION);
+    if (url.endsWith('/model-provider')) return Response.json(provider);
+    return Response.json({code: 'no_session', quota: null}, {status: 401});
+  });
 }
 
 test('the page waits for the station and then opens', async () => {
@@ -100,6 +111,27 @@ test('a link of a room asks for the name at once', async () => {
   await screen.findByText(ES.noticeTitle);
 });
 
+test.each([ES, EN])(
+  'the notice says if the provider may train',
+  async (texts) => {
+    prepareServer({...PROVIDER, may_train: true});
+    history.replaceState(null, '', '/#join=simulated-room');
+    setLanguage(texts === ES ? 'es' : 'en');
+    render(<Start />);
+    await screen.findByText(texts.dataTrained);
+    screen.getByText(texts.dataProvider('example', 'example/one'));
+    expect(screen.queryByText(texts.dataKept)).toBeNull();
+  },
+);
+
+test('the notice does not mention a training that is off', async () => {
+  prepareServer();
+  history.replaceState(null, '', '/#join=simulated-room');
+  render(<Start />);
+  await screen.findByText(ES.dataKept);
+  expect(screen.queryByText(ES.dataTrained)).toBeNull();
+});
+
 test('the texts have the same keys in both languages', () => {
   expect(Object.keys(EN)).toEqual(Object.keys(ES));
 });
@@ -121,7 +153,7 @@ test.each(Object.keys(SCENES) as SceneName[])(
 );
 
 test('a player goes from the first screen to the waiting room', () => {
-  render(<App game={new SimulatedGame(STATION)} />);
+  render(<App provider={PROVIDER} game={new SimulatedGame(STATION)} />);
   press(ES.createRoom);
   press(ES.save);
   const next = screen.getByRole('button', {name: ES.continue});
@@ -139,7 +171,7 @@ test('a player goes from the first screen to the waiting room', () => {
 });
 
 test('without AI there is no interview', () => {
-  render(<App game={new SimulatedGame(STATION)} />);
+  render(<App provider={PROVIDER} game={new SimulatedGame(STATION)} />);
   press(ES.createRoom);
   press(ES.withoutAi);
   press(ES.save);
@@ -150,7 +182,7 @@ test('without AI there is no interview', () => {
 });
 
 test('the lives follow the AI until the host chooses them', () => {
-  render(<App game={new SimulatedGame(STATION)} />);
+  render(<App provider={PROVIDER} game={new SimulatedGame(STATION)} />);
   press(ES.createRoom);
   const isChosen = (n: number) =>
     screen
@@ -165,7 +197,7 @@ test('the lives follow the AI until the host chooses them', () => {
 });
 
 test('a wrong code explains the problem', () => {
-  render(<App game={new SimulatedGame(STATION)} />);
+  render(<App provider={PROVIDER} game={new SimulatedGame(STATION)} />);
   write(ES.roomCode, 'nope!');
   press(ES.join);
   write(ES.yourName, 'Ana');
@@ -209,7 +241,7 @@ test('nobody can be accused of both things', () => {
 
 test('a match with only the AI asks one question', () => {
   const game = new SimulatedGame(STATION, 'role_only_ai');
-  render(<App game={game} />);
+  render(<App provider={PROVIDER} game={game} />);
   expect(screen.queryByText(ES.impostorDoes)).toBeNull();
   screen.getByText(ES.crewGoalAi(3));
 });
@@ -260,7 +292,7 @@ test('nobody can talk after the 30 seconds of a conversation', () => {
   const view = {...state.match.view, encounter_ends_at_ms: now - 1000};
   const over = {...state, match: {...state.match, view}};
   const frozen = {...game, getState: () => over, act: vi.fn()};
-  render(<App game={frozen} startsTalking />);
+  render(<App provider={PROVIDER} game={frozen} startsTalking />);
   screen.getByText(ES.encounterOver);
   expect(screen.getByRole('timer').textContent).toBe('0:00');
   expect(screen.getByRole('button', {name: ES.send})).toHaveProperty(

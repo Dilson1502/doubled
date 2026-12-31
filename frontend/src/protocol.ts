@@ -176,6 +176,13 @@ export interface MatchEnded {
 
 export type Mode = 'group' | 'solo';
 
+/** Tell who receives the texts, so that the players know it before playing. */
+export interface ModelProvider {
+  readonly name: string;
+  readonly model: string;
+  readonly may_train: boolean;
+}
+
 /** Walk to a tile. The server computes the path. */
 export interface Move {
   readonly v: 1;

@@ -25,6 +25,7 @@
 | The model answers in JSON, checked by us | The free model says that it does not enforce a schema |
 | Only providers that do not train with the messages | OpenRouter lets each call ask for it, and the free model accepts it |
 | Without an answer, the AI uses a saved sentence or stays silent | The match goes on when the model fails. A silence is normal in a chat |
+| The notice names the provider and the model of the settings, and says if it may train with the texts | Changing the provider changes the notice, without touching the page. Everybody reads it before the interview |
 | The server sends codes, not sentences | Each player reads in their language and can change it at any moment |
 | One definition of the messages, in Pydantic | `scripts/generate_types.py` writes the types of the page |
 | The token of a link is computed from the identifier of its room | The server can give the link again to whoever joined with the code, without storing it. The identifier is random and never leaves the server |

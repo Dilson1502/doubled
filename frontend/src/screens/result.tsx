@@ -104,6 +104,7 @@ export function Result({match, maxLives}: Props): ReactElement {
   const left = useTimeLeft(match);
   const {lives} = match.view.own;
   const hasLost = lives < match.livesBeforeVote;
+  const kept = lives > 0 ? texts.livesKept : texts.livesNone;
   return (
     <Screen
       left={
@@ -122,7 +123,7 @@ export function Result({match, maxLives}: Props): ReactElement {
       })}
       <section className="box own-lives">
         <Lives lives={lives} max={maxLives} size={44} />
-        <p>{hasLost ? texts.lifeLost(lives) : texts.livesKept}</p>
+        <p>{hasLost ? texts.lifeLost(lives) : kept}</p>
         <p className="hint">{texts.onlyYouSee}</p>
       </section>
       <Button isDisabled>{texts.continuesIn(left)}</Button>

@@ -7,10 +7,10 @@ import type {ReactElement} from 'react';
 
 import {App} from './app.tsx';
 import type {Step} from './app.tsx';
-import {fetchStation} from './clients/backend.ts';
+import {fetchModelProvider, fetchStation} from './clients/backend.ts';
 import {Screen} from './components/screen.tsx';
 import {useLanguage} from './i18n/index.ts';
-import type {Station} from './protocol.ts';
+import type {ModelProvider, Station} from './protocol.ts';
 import type {Game} from './services/game.ts';
 import {OnlineGame} from './services/online_game.ts';
 import {SimulatedGame} from './simulation/game.ts';
@@ -69,12 +69,14 @@ export function Start(): ReactElement {
   );
   const [firstStep] = useState(() => readStep(scene));
   const [game, setGame] = useState<Game | null>(null);
+  const [provider, setProvider] = useState<ModelProvider | null>(null);
   const [hasFailed, setFailed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     let timer = 0;
-    const open = async (station: Station) => {
+    const open = async ([station, found]: [Station, ModelProvider]) => {
+      setProvider(found);
       const name = scene !== null && isScene(scene) ? scene : null;
       if (name || scene === DEMO) {
         setGame(new SimulatedGame(station, name));
@@ -86,7 +88,8 @@ export function Start(): ReactElement {
       else setGame(online);
     };
     const load = () => {
-      fetchStation(controller.signal)
+      const {signal} = controller;
+      Promise.all([fetchStation(signal), fetchModelProvider(signal)])
         .then(open)
         .catch(() => {
           if (controller.signal.aborted) return;
@@ -102,7 +105,7 @@ export function Start(): ReactElement {
   }, [scene]);
 
   if (scene === LIST) return <SceneList />;
-  if (!game) {
+  if (!game || !provider) {
     return (
       <Screen>
         <p className="big" role="status">
@@ -113,6 +116,7 @@ export function Start(): ReactElement {
   }
   return (
     <App
+      provider={provider}
       game={game}
       firstStep={firstStep}
       startsTalking={scene?.startsWith('encounter') ?? false}

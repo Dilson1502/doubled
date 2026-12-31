@@ -7,6 +7,7 @@ import type {
   InterviewRequest,
   JoinRoomRequest,
   LobbyView,
+  ModelProvider,
   Problem,
   RoomOptions,
   RoomResponse,
@@ -88,6 +89,17 @@ function send<T>(method: string, path: string, body: unknown): Promise<T> {
  */
 export function fetchStation(signal: AbortSignal): Promise<Station> {
   return request('station', {signal});
+}
+
+/**
+ * Request who receives the texts of the players.
+ * @param signal Signal that cancels the request.
+ * @return The provider of the model.
+ */
+export function fetchModelProvider(
+  signal: AbortSignal,
+): Promise<ModelProvider> {
+  return request('model-provider', {signal});
 }
 
 /**

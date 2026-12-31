@@ -37,6 +37,7 @@ _ROOTS: Final[dict[str, Any]] = {
     "Health": http.Health,
     "InterviewRequest": http.InterviewRequest,
     "JoinRoomRequest": http.JoinRoomRequest,
+    "ModelProvider": http.ModelProvider,
     "RoomResponse": http.RoomResponse,
     "Problem": http.Problem,
     "Station": station.Station,
