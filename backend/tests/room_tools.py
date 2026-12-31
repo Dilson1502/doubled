@@ -53,6 +53,7 @@ class Tables:
         self.seats: list[sessions.Seat] = []
         self.interviews: dict[uuid.UUID, sessions.Interview] = {}
         self.is_down = False
+        self.refused_saves = 0
 
     def check(self) -> None:
         """Fail like a database that does not answer.
@@ -359,6 +360,7 @@ class Rooms:
         Returns:
             Whether the lease was valid.
         """
+        self._tables.refused_saves += self._tables.is_down
         row = self._find_owned(lease)
         if row:
             row.state = json.dumps(state)

@@ -240,7 +240,8 @@ async def test_a_phase_waits_for_the_database(
     _set_durations(monkeypatch, map_s=1, meeting_s=60)
     phones = await room_tools.start_match(process, 4, 1)
     tables.is_down = True
-    await asyncio.sleep(2)
+    # Fail a single save: it is the shortest wait that players can notice.
+    await room_tools.wait_until(lambda: tables.refused_saves > 0)
     assert all(p.get_phase() == (1, "map") for p in phones)
     tables.is_down = False
     await room_tools.wait_until(
