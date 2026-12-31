@@ -291,6 +291,13 @@ test('a new browser starts without any notice', async () => {
   expect(game.getState().problem).toBeNull();
 });
 
+test('a room that closed does not complain about a code', async () => {
+  answers['GET rooms/current'] = [404, {code: 'room_not_found', quota: null}];
+  const game = new OnlineGame(STATION);
+  expect(await game.resume()).toBe(false);
+  expect(game.getState().problem).toBeNull();
+});
+
 test('a rematch goes back to the waiting room', async () => {
   const game = await play();
   getSocket().bring({

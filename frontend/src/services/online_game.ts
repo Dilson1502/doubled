@@ -75,8 +75,11 @@ export class OnlineGame implements Game {
         this.connection.open();
         return true;
       }
-      // Say nothing to who is new and has no seat.
-      if (problem.code !== 'no_session') this.change({problem});
+      // Say nothing to who is new, or comes back after the room closed. They may
+      // have just opened the link of another room.
+      const isExpected =
+        problem.code === 'no_session' || problem.code === 'room_not_found';
+      if (!isExpected) this.change({problem});
       return false;
     }
   }
