@@ -1,5 +1,5 @@
 /**
- * @file Hold a small copy of the station for the tests.
+ * @file Hold a small copy of the station and a provider for the tests.
  */
 
 import type {Station, Tile, Zone} from '../src/protocol.ts';
@@ -48,4 +48,10 @@ export const STATION: Station = {
     engines: {x: 3, y: 12},
     storage: {x: 13, y: 13},
   },
+};
+
+export const PROVIDER = {
+  name: 'example',
+  model: 'example/one',
+  may_train: false,
 };

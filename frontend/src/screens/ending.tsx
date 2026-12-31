@@ -10,7 +10,7 @@ import {Character} from '../components/character.tsx';
 import {Screen} from '../components/screen.tsx';
 import {useLanguage} from '../i18n/index.ts';
 import type {Texts} from '../i18n/index.ts';
-import type {MatchEnded, RevealedEnemy} from '../protocol.ts';
+import type {MatchEnded, Problem, RevealedEnemy} from '../protocol.ts';
 import type {MatchState} from '../services/game.ts';
 import {findCharacter} from '../services/match.ts';
 
@@ -51,6 +51,7 @@ function explainEnd(enemy: RevealedEnemy, texts: Texts): string {
 interface Props {
   readonly match: MatchState;
   readonly ending: MatchEnded;
+  readonly problem: Problem | null;
   readonly onRematch: () => void;
 }
 
@@ -58,7 +59,12 @@ interface Props {
  * Draw the end of the match.
  * @return The screen.
  */
-export function Ending({match, ending, onRematch}: Props): ReactElement {
+export function Ending({
+  match,
+  ending,
+  problem,
+  onRematch,
+}: Props): ReactElement {
   const {texts} = useLanguage();
   const [isCopied, setCopied] = useState(false);
   const [title, color] = nameWinner(ending, texts);
@@ -129,6 +135,11 @@ export function Ending({match, ending, onRematch}: Props): ReactElement {
           );
         })}
       <div className="stack-18">
+        {problem && (
+          <p className="alert" role="alert">
+            {texts.problems[problem.code]}
+          </p>
+        )}
         <Button onPress={onRematch}>{texts.rematch}</Button>
         <Button tone="second" onPress={() => void share()}>
           {isCopied ? texts.shared : texts.share}

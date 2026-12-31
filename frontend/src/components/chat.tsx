@@ -12,6 +12,8 @@ const ARROW = 'M1 0h2v1h2v1h1v1h1v2H6v1H5v1H3v1H1V5h3V3H1z';
 
 interface FormProps {
   readonly placeholder: string;
+  /** Keep the draft, but do not send it now. */
+  readonly isClosed?: boolean;
   readonly onSend: (text: string) => void;
 }
 
@@ -19,14 +21,18 @@ interface FormProps {
  * Draw the field to write a message. Its draft survives a change of language.
  * @return The form.
  */
-export function ChatForm({placeholder, onSend}: FormProps): ReactElement {
+export function ChatForm({
+  placeholder,
+  isClosed = false,
+  onSend,
+}: FormProps): ReactElement {
   const {texts} = useLanguage();
   const [draft, setDraft] = useState('');
 
   const send = (event: FormEvent) => {
     event.preventDefault();
     const text = draft.trim();
-    if (!text) return;
+    if (!text || isClosed) return;
     onSend(text);
     setDraft('');
   };
@@ -43,7 +49,12 @@ export function ChatForm({placeholder, onSend}: FormProps): ReactElement {
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />
-      <button type="submit" className="send" aria-label={texts.send}>
+      <button
+        type="submit"
+        className="send"
+        aria-label={texts.send}
+        disabled={isClosed}
+      >
         <svg
           width="24"
           height="24"

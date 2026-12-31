@@ -4,7 +4,7 @@
 
 import {expect, test, vi} from 'vitest';
 
-import {ApiError, fetchStation} from '../src/clients/backend.ts';
+import {fetchStation} from '../src/clients/backend.ts';
 
 const {signal} = new AbortController();
 
@@ -15,14 +15,18 @@ test('the station comes from the API', async () => {
   expect(fake).toHaveBeenCalledWith('/api/v1/station', {signal});
 });
 
-test('a rejected request says its status', async () => {
-  vi.stubGlobal('fetch', async () => new Response('', {status: 503}));
-  await expect(fetchStation(signal)).rejects.toEqual(new ApiError(503));
+test('a rejected request keeps the explanation of the server', async () => {
+  const body = {code: 'room_full', quota: null};
+  vi.stubGlobal('fetch', async () => Response.json(body, {status: 409}));
+  await expect(fetchStation(signal)).rejects.toMatchObject({problem: body});
 });
 
-test('a request without an answer has no status', async () => {
+test('without an explanation, the server is not available', async () => {
+  const problem = {code: 'unavailable', quota: null};
+  vi.stubGlobal('fetch', async () => new Response('<html>', {status: 502}));
+  await expect(fetchStation(signal)).rejects.toMatchObject({problem});
   vi.stubGlobal('fetch', async () => {
     throw new TypeError('network');
   });
-  await expect(fetchStation(signal)).rejects.toMatchObject({status: null});
+  await expect(fetchStation(signal)).rejects.toMatchObject({problem});
 });

@@ -7,16 +7,21 @@ import type {ReactElement} from 'react';
 
 import {App} from './app.tsx';
 import type {Step} from './app.tsx';
-import {fetchStation} from './clients/backend.ts';
+import {fetchModelProvider, fetchStation} from './clients/backend.ts';
 import {Screen} from './components/screen.tsx';
 import {useLanguage} from './i18n/index.ts';
-import type {Station} from './protocol.ts';
+import type {ModelProvider, Station} from './protocol.ts';
 import type {Game} from './services/game.ts';
+import {OnlineGame} from './services/online_game.ts';
 import {SimulatedGame} from './simulation/game.ts';
 import {SCENES, isScene} from './simulation/scenes.ts';
 
 const LIST = 'list';
+/** Play against invented people, without a server. */
+const DEMO = 'demo';
 const INVITATION = '#join=';
+/** Wait before asking again a server that does not answer. */
+const RETRY_MS = 2000;
 
 /**
  * Choose the first step of a player from the address.
@@ -64,23 +69,43 @@ export function Start(): ReactElement {
   );
   const [firstStep] = useState(() => readStep(scene));
   const [game, setGame] = useState<Game | null>(null);
+  const [provider, setProvider] = useState<ModelProvider | null>(null);
   const [hasFailed, setFailed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    const open = (station: Station) => {
+    let timer = 0;
+    const open = async ([station, found]: [Station, ModelProvider]) => {
+      setProvider(found);
       const name = scene !== null && isScene(scene) ? scene : null;
-      // Put here the game of the real server when it exists.
-      setGame(new SimulatedGame(station, name));
+      if (name || scene === DEMO) {
+        setGame(new SimulatedGame(station, name));
+        return;
+      }
+      const online = new OnlineGame(station);
+      await online.resume();
+      if (controller.signal.aborted) online.stop();
+      else setGame(online);
     };
-    fetchStation(controller.signal).then(open, () => {
-      if (!controller.signal.aborted) setFailed(true);
-    });
-    return () => controller.abort();
+    const load = () => {
+      const {signal} = controller;
+      Promise.all([fetchStation(signal), fetchModelProvider(signal)])
+        .then(open)
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setFailed(true);
+          timer = window.setTimeout(load, RETRY_MS);
+        });
+    };
+    load();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [scene]);
 
   if (scene === LIST) return <SceneList />;
-  if (!game) {
+  if (!game || !provider) {
     return (
       <Screen>
         <p className="big" role="status">
@@ -91,6 +116,7 @@ export function Start(): ReactElement {
   }
   return (
     <App
+      provider={provider}
       game={game}
       firstStep={firstStep}
       startsTalking={scene?.startsWith('encounter') ?? false}

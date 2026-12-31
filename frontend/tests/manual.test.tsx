@@ -20,7 +20,7 @@ import {
 } from '../src/manual/timeline.ts';
 import {VIDEOS} from '../src/manual/videos.ts';
 import {SimulatedGame} from '../src/simulation/game.ts';
-import {STATION} from './station.ts';
+import {PROVIDER, STATION} from './station.ts';
 
 beforeEach(() => {
   setLanguage('es');
@@ -204,7 +204,9 @@ test('every scene can be drawn from its start to its end', () => {
 });
 
 test('the help of a match opens the videos and comes back', () => {
-  render(<App game={new SimulatedGame(STATION, 'meeting')} />);
+  render(
+    <App provider={PROVIDER} game={new SimulatedGame(STATION, 'meeting')} />,
+  );
   press(ES.openHelp);
   press(ES.videos);
   press(ES.goBack);

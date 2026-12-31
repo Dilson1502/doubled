@@ -14,6 +14,8 @@ import {findOwn} from '../services/match.ts';
 
 interface Props {
   readonly match: MatchState | null;
+  /** Say that the same player opened the game in another place. */
+  readonly isElsewhere: boolean;
   readonly onRetry: () => void;
 }
 
@@ -21,7 +23,7 @@ interface Props {
  * Draw the notice, over the screen that the player will find again.
  * @return The screen.
  */
-export function Offline({match, onRetry}: Props): ReactElement {
+export function Offline({match, isElsewhere, onRetry}: Props): ReactElement {
   const {texts} = useLanguage();
   return (
     <Screen isDeep left={match && <Clock match={match} />}>
@@ -32,12 +34,22 @@ export function Offline({match, onRetry}: Props): ReactElement {
             size={144}
           />
         </div>
-        <h1 className="title title-20 is-main">{texts.offlineTitle}</h1>
-        <p className="big">{texts.offlineReturning}</p>
-        <p>{texts.offlineStill}</p>
-        <p className="soft">{texts.offlineSecret}</p>
+        <h1 className="title title-20 is-main">
+          {isElsewhere ? texts.elsewhereTitle : texts.offlineTitle}
+        </h1>
+        {isElsewhere ? (
+          <p className="big">{texts.elsewhere}</p>
+        ) : (
+          <>
+            <p className="big">{texts.offlineReturning}</p>
+            {match && <p>{texts.offlineStill}</p>}
+            <p className="soft">{texts.offlineSecret}</p>
+          </>
+        )}
       </div>
-      <Button onPress={onRetry}>{texts.retry}</Button>
+      <Button onPress={onRetry}>
+        {isElsewhere ? texts.playHere : texts.retry}
+      </Button>
     </Screen>
   );
 }

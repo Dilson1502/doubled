@@ -34,6 +34,20 @@ class Health(wire.WireModel):
     status: Literal["ok"]
 
 
+class ModelProvider(wire.WireModel):
+    """Tell who receives the texts, so that the players know it before playing.
+
+    Attributes:
+        name: Provider, as in the settings.
+        model: Model that plays as the AI.
+        may_train: Whether the provider may train with the texts.
+    """
+
+    name: str
+    model: str
+    may_train: bool
+
+
 class QuotaProblem(wire.WireModel):
     """Tell why there are not enough calls to the model for a match.
 

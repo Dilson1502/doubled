@@ -353,7 +353,8 @@ export const SCENES = {
   ending_impostor: () => showEnding(true, false),
   ending_ai: () => showEnding(false, true),
   ending_both: () => showEnding(true, true),
-  offline: () => ({...showMatch(createView(LEFT.map)), isConnected: false}),
+  offline: () => ({...showMatch(createView(LEFT.map)), link: 'lost'}),
+  elsewhere: () => ({...showMatch(createView(LEFT.map)), link: 'elsewhere'}),
 } satisfies Record<string, () => Partial<GameState>>;
 
 /** Name each screen that can be opened on its own. */

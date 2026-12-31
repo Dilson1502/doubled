@@ -9,7 +9,7 @@ import type {ReactElement} from 'react';
 import {HelpContext} from './components/bar.tsx';
 import {useLanguage} from './i18n/index.ts';
 import {Manual, Videos} from './manual/index.tsx';
-import type {RoomOptions} from './protocol.ts';
+import type {ModelProvider, RoomOptions} from './protocol.ts';
 import {Help} from './screens/help.tsx';
 import {Home} from './screens/home.tsx';
 import {Interview} from './screens/interview.tsx';
@@ -35,6 +35,7 @@ const HOME: Step = {name: 'home'};
 
 interface Props {
   readonly game: Game;
+  readonly provider: ModelProvider;
   readonly firstStep?: Step;
   /** Open the conversation instead of the map, to look at that screen. */
   readonly startsTalking?: boolean;
@@ -46,11 +47,13 @@ interface Props {
  */
 function Entrance({
   game,
+  provider,
   step,
   onStep,
   onManual,
 }: {
   readonly game: Game;
+  readonly provider: ModelProvider;
   readonly step: Step;
   readonly onStep: (step: Step) => void;
   readonly onManual: () => void;
@@ -61,12 +64,20 @@ function Entrance({
     game.dismissProblem();
     onStep(HOME);
   };
-  if (step.name === 'home') {
+  // Go home from any step when the room closes.
+  if (step.name === 'home' || problem?.code === 'no_session') {
     return (
       <Home
         isSimulated={isSimulated}
-        onCreate={() => onStep({name: 'setup'})}
-        onJoin={(key) => onStep({name: 'join', key})}
+        problem={problem}
+        onCreate={() => {
+          game.dismissProblem();
+          onStep({name: 'setup'});
+        }}
+        onJoin={(key) => {
+          game.dismissProblem();
+          onStep({name: 'join', key});
+        }}
         onManual={onManual}
       />
     );
@@ -86,7 +97,14 @@ function Entrance({
     if (step.name === 'create') game.createRoom(name, language, step.options);
     else game.joinRoom(name, language, step.key);
   };
-  return <Notice problem={problem} onAccept={accept} onBack={goHome} />;
+  return (
+    <Notice
+      provider={provider}
+      problem={problem}
+      onAccept={accept}
+      onBack={goHome}
+    />
+  );
 }
 
 /**
@@ -150,6 +168,7 @@ function WaitingRoom({
  */
 export function App({
   game,
+  provider,
   firstStep = HOME,
   startsTalking = false,
 }: Props): ReactElement {
@@ -158,8 +177,9 @@ export function App({
   const [step, setStep] = useState(firstStep);
   // Stack them, so that closing the manual goes back to the help.
   const [overlays, setOverlays] = useState<ReadonlyArray<Overlay>>([]);
-  const {isConnected, lobby, match, station} = state;
-  const hasSeat = lobby !== null;
+  const {link, lobby, match, station} = state;
+  const isConnected = link === 'open';
+  const hasSeat = lobby !== null || match !== null;
   const overlay = overlays.at(-1);
 
   useEffect(() => {
@@ -184,7 +204,9 @@ export function App({
         key={match.view.own.character + (match.ending ? ' end' : '')}
         station={station}
         match={match}
-        maxLives={lobby?.options.lives ?? match.view.own.lives}
+        // Show one lost life at least when this page did not see the room.
+        maxLives={lobby?.options.lives ?? Math.max(1, match.view.own.lives)}
+        problem={state.problem}
         startsTalking={startsTalking}
         onAct={game.act}
         onClose={game.closeMatch}
@@ -196,6 +218,7 @@ export function App({
     current = (
       <Entrance
         game={game}
+        provider={provider}
         step={step}
         onStep={setStep}
         onManual={() => open('manual')}
@@ -210,7 +233,13 @@ export function App({
     <HelpContext value={openHelp}>
       {/* Hide it instead of removing it, to keep the drafts and the votes. */}
       <div hidden={overlay !== undefined || !isConnected}>{current}</div>
-      {!isConnected && <Offline match={match} onRetry={game.reconnect} />}
+      {!isConnected && (
+        <Offline
+          match={match}
+          isElsewhere={link === 'elsewhere'}
+          onRetry={game.reconnect}
+        />
+      )}
       {isConnected && overlay === 'help' && (
         <Help
           match={match}
@@ -224,7 +253,9 @@ export function App({
       )}
       {isConnected && overlay === 'manual' && <Manual onClose={close} />}
       {isConnected && overlay === 'videos' && <Videos onClose={close} />}
-      {isConnected && overlay === 'privacy' && <Privacy onClose={close} />}
+      {isConnected && overlay === 'privacy' && (
+        <Privacy provider={provider} onClose={close} />
+      )}
     </HelpContext>
   );
 }

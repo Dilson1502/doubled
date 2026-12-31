@@ -67,11 +67,14 @@ export const EN: typeof ES = {
   dataTitle: 'What happens to what you write',
   dataSent:
     'If the AI replaces you, your answers and anything written near your ' +
-    'character are sent to OpenRouter and the model provider, currently ' +
-    'Google.',
-  dataDeleted:
-    'We delete them when the room closes. The provider may keep them for a ' +
-    'few weeks.',
+    'character are sent to an outside company that runs the AI model.',
+  dataProvider: (name: string, model: string): string =>
+    `Right now it is ${name}, with the model ${model}.`,
+  dataDeleted: 'We delete the texts when the room closes.',
+  dataKept: 'The provider may keep them for a few weeks.',
+  dataTrained:
+    'The provider may keep them and use them to train its models. We cannot ' +
+    'delete them from there.',
   dataPrivate: "Don't write anything private.",
   yourName: 'Your name in the game',
   accept: 'I am 18 or older and I agree to my answers being used this way.',
@@ -161,6 +164,8 @@ export const EN: typeof ES = {
   clueElimination: (zone) => `Clue: the last elimination was in: ${zone}.`,
 
   // Talk in a room.
+  encounterOver:
+    'Time is up. Nobody can talk here until someone comes in or leaves.',
   youAreAloneWith: (name) => `You're alone with ${name}`,
   message: 'Message',
   type: 'Type...',
@@ -209,6 +214,7 @@ export const EN: typeof ES = {
     left === 0
       ? 'You lose your last life. No more votes.'
       : `You lose a life. ${left} left.`,
+  livesNone: 'You have no lives left.',
   livesKept: 'You keep your lives.',
   onlyYouSee: 'Only you can see this.',
 
@@ -390,6 +396,9 @@ export const EN: typeof ES = {
   offlineStill: 'Your character stays still. You have 60 seconds to return.',
   offlineSecret: 'Nobody else sees this notice.',
   retry: 'TRY AGAIN',
+  elsewhereTitle: 'OPEN SOMEWHERE ELSE',
+  elsewhere: 'You opened the game in another tab or on another device.',
+  playHere: 'PLAY HERE',
 
   // Explain the codes of the server.
   problems: {

@@ -66,10 +66,14 @@ export const ES = {
   dataTitle: 'Qué pasa con lo que escribes',
   dataSent:
     'Si la IA te reemplaza, tus respuestas y lo que se escriba cerca de tu ' +
-    'personaje se envían a OpenRouter y al proveedor del modelo, hoy Google.',
-  dataDeleted:
-    'Nosotros las borramos al cerrar la sala. El proveedor puede ' +
-    'conservarlas unas semanas.',
+    'personaje se envían a una empresa externa que da el modelo de IA.',
+  dataProvider: (name: string, model: string): string =>
+    `Hoy es ${name}, con el modelo ${model}.`,
+  dataDeleted: 'Nosotros borramos los textos al cerrar la sala.',
+  dataKept: 'El proveedor puede conservarlos unas semanas.',
+  dataTrained:
+    'El proveedor puede guardarlos y usarlos para entrenar sus modelos. ' +
+    'No podemos borrarlos de allí.',
   dataPrivate: 'No escribas nada privado.',
   yourName: 'Tu nombre en el juego',
   accept: 'Tengo 18 años o más y acepto que mis respuestas se usen así.',
@@ -164,6 +168,8 @@ export const ES = {
     `Pista: la última eliminación fue en ${zone}.`,
 
   // Talk in a room.
+  encounterOver:
+    'Se acabó el tiempo de hablar aquí, hasta que alguien entre o salga.',
   youAreAloneWith: (name: string): string => `Estás a solas con ${name}`,
   message: 'Mensaje',
   type: 'Escribe...',
@@ -211,6 +217,7 @@ export const ES = {
     left === 0
       ? 'Pierdes tu última vida. Ya no votas.'
       : `Pierdes una vida. Te ${left === 1 ? 'queda' : 'quedan'} ${left}.`,
+  livesNone: 'No te quedan vidas.',
   livesKept: 'Conservas tus vidas.',
   onlyYouSee: 'Solo tú ves esto.',
 
@@ -390,6 +397,9 @@ export const ES = {
   offlineStill: 'Tu personaje se queda quieto. Tienes 60 segundos para volver.',
   offlineSecret: 'Nadie más ve este aviso.',
   retry: 'REINTENTAR',
+  elsewhereTitle: 'ABIERTO EN OTRO LADO',
+  elsewhere: 'Abriste el juego en otra pestaña o en otro dispositivo.',
+  playHere: 'JUGAR AQUÍ',
 
   // Explain the codes of the server.
   problems: {

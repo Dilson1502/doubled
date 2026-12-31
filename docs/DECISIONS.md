@@ -27,6 +27,7 @@
 | Cloudflare is ready as another provider | It has the same Gemma, says that it does not train with the texts, and gives 10,000 free units a day, for about 600 calls. Nobody has tried it with a real key yet |
 | `LLM_ALLOWS_TRAINING` is a setting of its own | The free Nemotron trains with what it receives. Nobody accepts that by only changing the model |
 | Without an answer, the AI uses a saved sentence or stays silent | The match goes on when the model fails. A silence is normal in a chat |
+| The notice names the provider and the model of the settings, and says if it may train with the texts | Changing the provider changes the notice, without touching the page. Everybody reads it before the interview |
 | The server sends codes, not sentences | Each player reads in their language and can change it at any moment |
 | One definition of the messages, in Pydantic | `scripts/generate_types.py` writes the types of the page |
 | The token of a link is computed from the identifier of its room | The server can give the link again to whoever joined with the code, without storing it. The identifier is random and never leaves the server |
