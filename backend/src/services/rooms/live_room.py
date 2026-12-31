@@ -395,6 +395,7 @@ class LiveRoom:
         """
         assert self._game
         started_ms = self._shared.read_clock()
+        has_failed = False
         await self._finish_copy()
         while True:
             try:
@@ -403,12 +404,14 @@ class LiveRoom:
                 break
             except Exception as error:
                 _logger.error("A save failed: %s", type(error).__name__)
+                has_failed = True
             if self._shared.read_clock() - started_ms > _MAX_WAIT_MS:
                 self._end(connections.TRY_LATER)
                 return False
             await asyncio.sleep(_RETRY_MS / _MS)
         waited_ms = self._shared.read_clock() - started_ms
-        if waited_ms > _NOTICEABLE_MS:
+        # Do not measure a retry: it lasts as long as the limit, more or less.
+        if has_failed or waited_ms > _NOTICEABLE_MS:
             self._add_pause(waited_ms)
         return True
 
