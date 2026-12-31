@@ -20,9 +20,7 @@ import {SimulatedGame} from '../src/simulation/game.ts';
 import {SCENES} from '../src/simulation/scenes.ts';
 import type {SceneName} from '../src/simulation/scenes.ts';
 import {Start} from '../src/start.tsx';
-import {STATION} from './station.ts';
-
-const PROVIDER = {name: 'example', model: 'example/one', may_train: false};
+import {PROVIDER, STATION} from './station.ts';
 
 beforeEach(() => {
   setLanguage('es');

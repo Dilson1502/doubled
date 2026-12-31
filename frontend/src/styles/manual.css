@@ -1,0 +1,478 @@
+/* Set the pages of the manual and the videos. */
+.manual-back {
+  min-height: 44px;
+  color: var(--main);
+  font: 24px var(--text-font);
+  text-decoration: underline;
+}
+
+.manual-points {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 25px;
+  line-height: 1.1;
+}
+
+.manual-points li {
+  display: flex;
+  gap: 12px;
+}
+
+.manual-points li::before {
+  flex: 0 0 10px;
+  height: 10px;
+  margin-top: 8px;
+  background: var(--main);
+  content: '';
+}
+
+/* Fill the same height with the picture of every page. */
+.picture > div {
+  height: 240px;
+}
+
+.picture-floor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.picture-floor > :first-child {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: space-around;
+  padding: 0 12px;
+}
+
+.picture-floor > :last-child {
+  height: 12px;
+}
+
+.picture-named {
+  position: relative;
+}
+
+.picture-named span {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  font: 9px var(--title-font);
+  transform: translateX(-50%);
+}
+
+.picture-between {
+  padding-bottom: 38px;
+}
+
+.picture-phases {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px;
+  background: var(--panel);
+  text-align: center;
+}
+
+.picture-phases > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 2px 14px;
+  border-top: 8px solid var(--main);
+  background: var(--background-deep);
+  font-size: 20px;
+}
+
+.picture-phases > .is-map {
+  border-color: var(--repair);
+}
+
+.picture-phases > .is-meeting {
+  border-color: var(--border);
+}
+
+.picture-phases > .is-vote {
+  border-color: var(--impostor);
+}
+
+.picture-phases > div > div {
+  display: flex;
+  align-items: center;
+  height: 70px;
+}
+
+.picture-phases b {
+  color: var(--main);
+  font: 12px var(--title-font);
+}
+
+.picture-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.picture-lines i {
+  width: 44px;
+  height: 12px;
+  background: #ffc94a;
+}
+
+.picture-lines i:nth-child(2) {
+  width: 30px;
+  background: #6aa8ff;
+}
+
+.picture-lines i:nth-child(3) {
+  width: 38px;
+  background: #ff9a3d;
+}
+
+.picture-ballots {
+  display: flex;
+  gap: 6px;
+}
+
+.picture-ballots i {
+  width: 22px;
+  height: 30px;
+  background: var(--impostor);
+}
+
+.picture-ballots i:last-child {
+  background: var(--ai);
+}
+
+.picture-map {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 10px;
+  background: var(--background-deep);
+}
+
+.picture-map > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border: 3px solid var(--main);
+  font-size: 21px;
+  line-height: 1;
+}
+
+.picture-map > div > div {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.picture-votes {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 14px;
+  background: var(--panel);
+}
+
+.picture-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 8px solid var(--impostor);
+  background: var(--background-deep);
+  font: 10px var(--title-font);
+}
+
+.picture-card.is-ai {
+  border-color: var(--ai);
+}
+
+.picture-loss {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: center;
+}
+
+.picture-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+  background: var(--panel);
+  text-align: center;
+}
+
+.picture-choice > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 2px;
+  border: 4px solid var(--second);
+  background: var(--background-deep);
+  font-size: 21px;
+  line-height: 1;
+}
+
+.picture-choice > .is-chosen {
+  border-color: var(--main);
+}
+
+.picture-choice b {
+  font: 13px var(--title-font);
+}
+
+.picture-choice > div > div {
+  height: 70px;
+}
+
+.video-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.video-picker button {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 3px solid var(--panel);
+  background: var(--panel);
+  font-size: 23px;
+  line-height: 1;
+}
+
+.video-picker button[aria-pressed='true'] {
+  border-color: var(--main);
+}
+
+/* Measure a scene in units of the design, 270 x 480, and make them smaller
+   when the controls would not fit under it. */
+.scene {
+  --unit: max(
+    0.74px,
+    min(1.1185px, (100vw - 48px) / 270, (100dvh - 318px) / 480)
+  );
+
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  width: calc(var(--unit) * 270);
+  height: calc(var(--unit) * 480);
+  background: var(--background-deep);
+}
+
+.scene-stage {
+  position: relative;
+  flex: 0 0 calc(var(--unit) * 330);
+  overflow: hidden;
+  font: calc(var(--unit) * 11) var(--title-font);
+}
+
+.scene-floor {
+  flex: 0 0 calc(var(--unit) * 10);
+}
+
+.scene-caption {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0 calc(var(--unit) * 18);
+  font-size: calc(var(--unit) * 27);
+  line-height: 1.05;
+  text-align: center;
+}
+
+.scene-actor {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.scene-actor svg {
+  width: 100%;
+  height: auto;
+}
+
+.scene-shade {
+  position: absolute;
+  background: var(--background-deep);
+  inset: 0;
+}
+
+.scene-logo {
+  position: absolute;
+  top: calc(var(--unit) * 70);
+  right: calc(var(--unit) * 30);
+  left: calc(var(--unit) * 30);
+}
+
+.scene-code {
+  position: absolute;
+  top: calc(var(--unit) * 70);
+  right: calc(var(--unit) * 25);
+  left: calc(var(--unit) * 25);
+  height: calc(var(--unit) * 70);
+  border: 3px solid var(--border);
+  background: var(--background-deep);
+  color: var(--main);
+  font-size: calc(var(--unit) * 28);
+  line-height: calc(var(--unit) * 66);
+  text-align: center;
+}
+
+.scene-languages {
+  position: absolute;
+  top: calc(var(--unit) * 76);
+  left: calc(var(--unit) * 67);
+  display: flex;
+  width: calc(var(--unit) * 136);
+  height: calc(var(--unit) * 60);
+  border: 4px solid var(--border);
+  font-size: calc(var(--unit) * 18);
+}
+
+.scene-languages span,
+.scene-options span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  background: var(--background-deep);
+}
+
+.scene-languages span {
+  color: var(--text-soft);
+}
+
+.scene-languages .is-chosen {
+  background: var(--main);
+  color: var(--background);
+}
+
+.scene-options,
+.scene-cards {
+  position: absolute;
+  top: calc(var(--unit) * 70);
+  right: calc(var(--unit) * 25);
+  left: calc(var(--unit) * 25);
+  display: flex;
+  gap: calc(var(--unit) * 10);
+}
+
+.scene-options span {
+  height: calc(var(--unit) * 64);
+  border: 4px solid var(--second);
+}
+
+.scene-options .is-chosen {
+  border-color: var(--main);
+}
+
+.scene-cards span {
+  flex: 1;
+  padding: calc(var(--unit) * 24) 0;
+  background: var(--impostor);
+  color: var(--background);
+  text-align: center;
+}
+
+.scene-cards .is-ai-card {
+  background: var(--ai);
+}
+
+.scene-lives {
+  position: absolute;
+  top: calc(var(--unit) * 76);
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.scene-lives svg {
+  width: calc(var(--unit) * 54);
+  height: auto;
+}
+
+.scene-votes {
+  position: absolute;
+  top: calc(var(--unit) * 92);
+  display: flex;
+  gap: calc(var(--unit) * 10);
+  justify-content: center;
+  width: 100%;
+}
+
+.scene-votes span {
+  width: calc(var(--unit) * 30);
+  height: calc(var(--unit) * 38);
+  background: var(--second);
+}
+
+.scene-votes .is-against {
+  background: var(--ai);
+}
+
+.scene-frame {
+  position: absolute;
+  top: calc(var(--unit) * 246);
+  width: calc(var(--unit) * 64);
+  height: calc(var(--unit) * 84);
+  border: 4px solid var(--main);
+}
+
+.scene-bubble {
+  position: absolute;
+  left: calc(var(--unit) * 16);
+  width: calc(var(--unit) * 180);
+  padding: calc(var(--unit) * 7) calc(var(--unit) * 10);
+  background: var(--panel);
+  font: calc(var(--unit) * 21) / 1.05 var(--text-font);
+}
+
+.scene-bubble.is-own {
+  left: calc(var(--unit) * 74);
+  background: var(--main);
+  color: var(--background);
+}
+
+.scene-bubble.is-ai {
+  background: var(--ai);
+  color: var(--background);
+}
+
+.scene-unwritten {
+  visibility: hidden;
+}
+
+/* Make a thin mark easy to touch: it uses the gaps around it. */
+.scene-marks {
+  display: flex;
+  margin: -10px 0;
+}
+
+.scene-marks button {
+  flex: 1;
+  height: 44px;
+  padding: 17px 3px;
+}
+
+.scene-marks button::before {
+  display: block;
+  height: 10px;
+  background: var(--second);
+  content: '';
+}
+
+.scene-marks .is-seen::before {
+  background: var(--main);
+}

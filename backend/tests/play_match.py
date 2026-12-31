@@ -109,6 +109,8 @@ class Player:
                         async for text in socket:
                             failures = 0
                             self._read(json.loads(text))
+                            if self.ending:
+                                return
                     finally:
                         for task in tasks:
                             task.cancel()

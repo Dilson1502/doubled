@@ -269,6 +269,11 @@ class SharedLlmGate:
             return self._note_failure("timed_out")
         except errors.LlmInvalidAnswerError:
             return self._note_failure("invalid")
+        except llm.LlmError as error:
+            # Write its message, which only has a status: it tells a wrong key
+            # from a model that does not exist.
+            _LOG.warning("the model failed: %s", error)
+            return self._note_failure("refused")
         except Exception as error:
             _LOG.warning("the model failed: %s", type(error).__name__)
             return self._note_failure("refused")

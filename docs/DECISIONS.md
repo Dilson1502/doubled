@@ -23,7 +23,9 @@
 | Every call is written in Postgres before it is sent, and nothing is sent twice | Two processes respect the same limits during a deployment. A retry would take the turn of another room |
 | A match reserves all the calls of its AI before it starts | It never runs out in the middle, unless another program spends the same account |
 | The model answers in JSON, checked by us | The free model says that it does not enforce a schema |
-| Only providers that do not train with the messages | OpenRouter lets each call ask for it, and the free model accepts it |
+| Nemotron 3 Ultra, instead of Gemma 4 | On 2026-12-30, the free Gemma refused all of about 60 calls, because its users share a limit. Nemotron answered 18 of 19, most in about a second, in both languages |
+| Cloudflare is ready as another provider | It has the same Gemma, says that it does not train with the texts, and gives 10,000 free units a day, for about 600 calls. Nobody has tried it with a real key yet |
+| `LLM_ALLOWS_TRAINING` is a setting of its own | The free Nemotron trains with what it receives. Nobody accepts that by only changing the model |
 | Without an answer, the AI uses a saved sentence or stays silent | The match goes on when the model fails. A silence is normal in a chat |
 | The notice names the provider and the model of the settings, and says if it may train with the texts | Changing the provider changes the notice, without touching the page. Everybody reads it before the interview |
 | The server sends codes, not sentences | Each player reads in their language and can change it at any moment |
@@ -33,6 +35,7 @@
 | The cookie always asks for HTTPS | Browsers also accept it in `http://localhost`, so there is no setting that could be wrong in production. Safari may refuse it there |
 | The page starts in Spanish only if the browser is in Spanish | English for everybody else, and a button in every screen changes it |
 | The fonts are packages, served by nginx | The page makes no external requests |
+| The videos are drawn by the page, with captions and no voice | The language can change in the middle of one, and there are no files to record again. The owner has not confirmed it |
 | The screens only know the interface `Game` | The simulated match and the real one use the same screens |
 | The server moves the phases, so those buttons only show the time left | Nobody can end the meeting of the others |
 | Other ports than `groot` | Both can run at the same time |

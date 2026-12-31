@@ -217,7 +217,8 @@ def end_repair(
     )
     if room == "hallway":
         return match
-    repairs = match.repairs + 1
+    # Stop at the goal: other rooms may finish the repairs that they started.
+    repairs = min(match.repairs + 1, rules.REPAIRS_GOAL)
     return dataclasses.replace(
         match,
         repairs=repairs,
