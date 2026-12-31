@@ -14,6 +14,8 @@ export interface Playback {
   /** Say how much has been played, in milliseconds. */
   readonly position: number;
   readonly isPlaying: boolean;
+  /** Count the jumps, because one may go back to the same scene. */
+  readonly jumps: number;
   /** Say whether nobody has played from here yet. */
   readonly isWaiting: boolean;
   readonly toggle: () => void;
@@ -29,6 +31,7 @@ export function usePlayback(length: number): Playback {
   const [position, setPosition] = useState(0);
   const [wantsToPlay, setWantsToPlay] = useState(false);
   const [isWaiting, setWaiting] = useState(true);
+  const [jumps, setJumps] = useState(0);
   const isOver = position >= length;
   const isPlaying = wantsToPlay && !isOver;
 
@@ -51,8 +54,9 @@ export function usePlayback(length: number): Playback {
   };
   const moveTo = (to: number) => {
     setPosition(to);
+    setJumps(jumps + 1);
     setWantsToPlay(isPlaying);
     setWaiting(!isPlaying);
   };
-  return {position, isPlaying, isWaiting, toggle, moveTo};
+  return {position, isPlaying, jumps, isWaiting, toggle, moveTo};
 }

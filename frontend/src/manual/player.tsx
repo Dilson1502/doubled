@@ -12,8 +12,14 @@ import {useLanguage} from '../i18n/index.ts';
 import {SceneDrawing} from './scene.tsx';
 import {SCENE_MS, SETTLED_MS} from './timeline.ts';
 import {usePlayback} from './use_playback.ts';
+import {useVoice} from './use_voice.ts';
 import {VIDEOS} from './videos.ts';
 import type {Video} from './videos.ts';
+import {isVoiceOn, openOutput, setVoiceOn} from './voice.ts';
+
+const SPEAKER = 'M0 3h2v-1h1v-1h1v-1h1v9h-1v-1h-1v-1h-1v-1h-2z';
+const WAVES = 'M6 3h1v3h-1zM8 2h1v5h-1z';
+const CROSS = 'M6 3h1v1h-1zM8 3h1v1h-1zM7 4h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1z';
 
 /**
  * Tell whether this person asked their device for less movement.
@@ -32,16 +38,36 @@ function isMotionReduced(): boolean {
  * @return The video.
  */
 function Player({video}: {readonly video: Video}): ReactElement {
-  const {texts} = useLanguage();
+  const {language, texts} = useLanguage();
   const [isStill] = useState(isMotionReduced);
+  const [hasVoice, setHasVoice] = useState(isVoiceOn);
   const {scenes} = video;
-  const {position, isPlaying, isWaiting, toggle, moveTo} = usePlayback(
+  const {position, isPlaying, isWaiting, jumps, toggle, moveTo} = usePlayback(
     scenes.length * SCENE_MS,
   );
   const current = Math.min(Math.floor(position / SCENE_MS), scenes.length - 1);
   const scene = scenes[current];
   const time = isStill || isWaiting ? SETTLED_MS : position % SCENE_MS;
   const isOver = position >= scenes.length * SCENE_MS;
+  useVoice({
+    captions: scenes.map(({caption}) => caption),
+    current,
+    language,
+    isSpeaking: isPlaying && hasVoice,
+    jumps,
+    time: position % SCENE_MS,
+  });
+
+  const play = () => {
+    // Open it here: the phones only allow sound after a touch.
+    if (hasVoice) openOutput();
+    toggle();
+  };
+  const toggleVoice = () => {
+    if (!hasVoice) openOutput();
+    setVoiceOn(!hasVoice);
+    setHasVoice(!hasVoice);
+  };
   return (
     <>
       {scene && (
@@ -50,7 +76,12 @@ function Player({video}: {readonly video: Video}): ReactElement {
             scene={scene}
             time={isOver && !isStill ? SCENE_MS : time}
           />
-          <p className="only-heard" role="status">
+          {/* Let the voice speak alone when there is one. */}
+          <p
+            className="only-heard"
+            role="status"
+            aria-live={isPlaying && hasVoice ? 'off' : 'polite'}
+          >
             {texts.videoCaptions[scene.caption]}
           </p>
         </>
@@ -67,9 +98,27 @@ function Player({video}: {readonly video: Video}): ReactElement {
           />
         ))}
       </div>
-      <Button isSmall onPress={toggle}>
-        {isPlaying ? texts.pause : texts.play}
-      </Button>
+      <div className="video-controls">
+        <Button isSmall onPress={play}>
+          {isPlaying ? texts.pause : texts.play}
+        </Button>
+        <button
+          type="button"
+          aria-label={texts.voice}
+          aria-pressed={hasVoice}
+          onClick={toggleVoice}
+        >
+          <svg
+            width="30"
+            height="30"
+            viewBox="0 0 9 9"
+            shapeRendering="crispEdges"
+            aria-hidden="true"
+          >
+            <path d={SPEAKER + (hasVoice ? WAVES : CROSS)} />
+          </svg>
+        </button>
+      </div>
     </>
   );
 }
