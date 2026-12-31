@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from src.clients.llm import catalog
+from src.clients.llm import cloudflare
 from src.clients.llm import errors
 from src.clients.llm import openrouter
 from src.clients.llm import simulated
@@ -222,6 +223,57 @@ def test_nobody_trains_without_permission(
     asyncio.run(provider.complete(_REQUEST))
     body = json.loads(seen[0].content)
     assert body["provider"] == {"data_collection": expected}
+
+
+def test_cloudflare_answers_fast_or_not_at_all() -> None:
+    seen: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        """Keep the request.
+
+        Args:
+            request: What was sent.
+
+        Returns:
+            A right answer.
+        """
+        seen.append(request)
+        return httpx.Response(200, json=_ANSWER)
+
+    provider = cloudflare.CloudflareProvider(
+        _create_settings("cloudflare"), httpx.MockTransport(answer)
+    )
+    assert asyncio.run(provider.complete(_REQUEST)).text == "{}"
+    assert seen[0].url == "https://llm.test/api/v1/chat/completions"
+    assert seen[0].headers["Authorization"] == f"Bearer {_KEY}"
+    body = json.loads(seen[0].content)
+    assert body["options"] == {"rejectIfBusy": True}
+    assert body["chat_template_kwargs"] == {"enable_thinking": False}
+    # Leave out the fields that only OpenRouter knows.
+    assert not {"provider", "reasoning"} & body.keys()
+    assert asyncio.run(provider.count_calls_left()) is None
+
+
+@pytest.mark.parametrize(
+    ("code", "waits_for_tomorrow"), [(3036, True), (3040, False)]
+)
+def test_cloudflare_tells_a_spent_day_from_a_busy_moment(
+    code: int, waits_for_tomorrow: bool
+) -> None:
+    body = {"success": False, "errors": [{"code": code, "message": "Private"}]}
+    provider = cloudflare.CloudflareProvider(
+        _create_settings("cloudflare"),
+        httpx.MockTransport(lambda _: httpx.Response(429, json=body)),
+    )
+    with pytest.raises(llm.LlmRateLimitError) as found:
+        asyncio.run(provider.complete(_REQUEST))
+    assert "Private" not in str(found.value)
+    wait_s = found.value.retry_after_s
+    if waits_for_tomorrow:
+        assert wait_s is not None
+        assert 0 < wait_s <= 24 * 60 * 60
+    else:
+        assert wait_s is None
 
 
 def test_the_catalog_chooses_by_name() -> None:

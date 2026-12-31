@@ -6,13 +6,16 @@ To add another one, write its adapter in this folder and list it here.
 from collections.abc import Callable
 from typing import Final
 
+from src.clients.llm import chat
+from src.clients.llm import cloudflare
 from src.clients.llm import openrouter
 from src.clients.llm import simulated
 from src.config import settings
 
-type Provider = openrouter.OpenRouterProvider | simulated.SimulatedProvider
+type Provider = chat.ChatProvider | simulated.SimulatedProvider
 
 _PROVIDERS: Final[dict[str, Callable[[settings.LlmSettings], Provider]]] = {
+    "cloudflare": cloudflare.CloudflareProvider,
     "openrouter": openrouter.OpenRouterProvider,
     "simulated": lambda _: simulated.SimulatedProvider(),
 }

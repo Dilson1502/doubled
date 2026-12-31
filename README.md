@@ -40,6 +40,36 @@ The AI starts with fixed answers. To play with a real model, write
 model also needs `LLM_ALLOWS_TRAINING=true`, which lets its provider train with
 what the players write.
 
+### Play with Cloudflare
+
+Workers AI, of Cloudflare, has a free Gemma and
+[does not train](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
+with what the players write. Nobody has tried it with a real key yet.
+
+1. Create a free account in https://dash.cloudflare.com/sign-up, without a paid
+   plan or a card.
+2. Open [Workers AI](https://dash.cloudflare.com/?to=/:account/ai/workers-ai)
+   and choose **Use REST API**.
+3. Choose **Create a Workers AI API Token**, then **Create API Token**, and copy
+   the token. Copy the **Account ID** of the same page too.
+4. Change these lines of `.env`, with your two values instead of `replace-me`:
+
+   ```sh
+   LLM_API_KEY=replace-me
+   LLM_PROVIDER=cloudflare
+   LLM_BASE_URL=https://api.cloudflare.com/client/v4/accounts/replace-me/ai/v1
+   LLM_MODEL=@cf/google/gemma-4-26b-a4b-it
+   LLM_ALLOWS_TRAINING=false
+   LLM_MAX_PER_MINUTE=60
+   LLM_MAX_PER_DAY=600
+   LLM_MAX_PER_AI=100
+   ```
+
+5. Start everything again with `docker compose up --build`.
+
+The free plan stops answering when the day is spent, and never charges. The
+count starts again at midnight of UTC.
+
 Git ignores `.env`. Never write a real key in `.env.example`.
 
 ## Structure
