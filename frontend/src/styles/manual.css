@@ -476,20 +476,3 @@
 .scene-marks .is-seen::before {
   background: var(--main);
 }
-
-.video-controls {
-  display: flex;
-  gap: 8px;
-}
-
-.video-controls > :last-child {
-  display: grid;
-  flex: 0 0 52px;
-  place-items: center;
-  background: var(--second);
-  fill: var(--text-off);
-}
-
-.video-controls > [aria-pressed='true'] {
-  fill: var(--main);
-}
