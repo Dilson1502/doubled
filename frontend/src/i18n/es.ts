@@ -386,7 +386,12 @@ export const ES = {
     'escribieron.',
   manual: 'Manual del juego',
   videos: 'Videos cortos',
-  sound: 'Sonido',
+  mute: 'Silenciar',
+  unmute: 'Activar el sonido',
+  volume: 'Volumen',
+  headphones: 'Uso audífonos',
+  headphonesHint:
+    'Agrega tus pasos, toques y mensajes de sala. Solo tú debes oírlos.',
   on: 'SÍ',
   off: 'NO',
   privacy: 'Qué pasa con mis datos',

@@ -155,7 +155,20 @@ a {
 .bar-right {
   display: flex;
   flex-shrink: 0;
-  gap: 8px;
+  gap: 6px;
+}
+
+/* Leave room for the clock and three lives in the narrowest phones. */
+@media (width < 380px) {
+  .screen,
+  .map-top {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .bar-left {
+    gap: 8px;
+  }
 }
 
 .bar-back {
@@ -166,7 +179,7 @@ a {
 
 .languages {
   display: flex;
-  width: 88px;
+  width: 80px;
   height: 44px;
   border: 3px solid var(--border);
 }
@@ -181,6 +194,14 @@ a {
 .languages button[aria-pressed='true'] {
   background: var(--main);
   color: var(--background);
+}
+
+.mute {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--second);
 }
 
 .help {
@@ -487,4 +508,15 @@ textarea.field {
   background: var(--panel);
   font-size: 25px;
   text-align: left;
+}
+
+.volume {
+  gap: 18px;
+}
+
+.volume input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--main);
 }

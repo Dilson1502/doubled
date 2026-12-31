@@ -385,7 +385,12 @@ export const EN: typeof ES = {
     'It only changes for you. Messages from others appear as they wrote them.',
   manual: 'Game manual',
   videos: 'Short videos',
-  sound: 'Sound',
+  mute: 'Mute',
+  unmute: 'Turn the sound on',
+  volume: 'Volume',
+  headphones: 'I use headphones',
+  headphonesHint:
+    'Adds your steps, taps and room messages. Only you should hear them.',
   on: 'ON',
   off: 'OFF',
   privacy: 'What happens to my data',

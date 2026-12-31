@@ -1,59 +1,94 @@
 /**
- * @file Play short beeps, like the ones of an old console, without any file.
+ * @file Keep how this player wants to hear the game: one choice for the whole
+ * page, which it remembers.
  */
 
-const STORAGE_KEY = 'sound';
-const VOLUME = 0.04;
-const SECONDS = 0.12;
-const TONES = {message: 520, phase: 300, danger: 140};
+import {useSyncExternalStore} from 'react';
 
-/** Name each beep. */
-export type Tone = keyof typeof TONES;
-
-let context: AudioContext | null = null;
-
-/**
- * Tell whether the player wants sound.
- * @return Whether they do. It is true until they turn it off.
- */
-export function isSoundOn(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) !== 'off';
-  } catch {
-    return true;
-  }
+/** Hold what the player chose. */
+export interface SoundSettings {
+  readonly isOn: boolean;
+  /** Go from 0 to 1. */
+  readonly volume: number;
+  /** Say whether only this player hears it, so that private sounds may play. */
+  readonly hasHeadphones: boolean;
 }
 
+const KEYS = {isOn: 'sound', volume: 'volume', hasHeadphones: 'headphones'};
+const ON = 'on';
+const OFF = 'off';
+const DEFAULT_VOLUME = 0.8;
+
+const listeners = new Set<() => void>();
+let current = readSettings();
+
 /**
- * Keep whether the player wants sound.
- * @param isOn Whether they do.
+ * Read one value that the browser remembers.
+ * @param key Name of the value.
+ * @return The value, or null when there is none.
  */
-export function setSound(isOn: boolean): void {
+function readValue(key: string): string | null {
   try {
-    localStorage.setItem(STORAGE_KEY, isOn ? 'on' : 'off');
+    return localStorage.getItem(key);
   } catch {
     // Ignore it: the browser may block the storage.
+    return null;
   }
 }
 
 /**
- * Play a beep if the player wants sound and the browser allows it.
- * @param tone Which one.
+ * Read what the player chose before. There is sound until they turn it off.
+ * @return The settings.
  */
-export function playTone(tone: Tone): void {
-  if (!isSoundOn() || typeof AudioContext === 'undefined') return;
-  context ??= new AudioContext();
-  // Skip it before the first tap: the browsers keep the sound suspended.
-  if (context.state !== 'running') {
-    void context.resume();
-    return;
+function readSettings(): SoundSettings {
+  const saved = readValue(KEYS.volume);
+  const volume = Number(saved);
+  const isValid = saved !== null && volume >= 0 && volume <= 1;
+  return {
+    isOn: readValue(KEYS.isOn) !== OFF,
+    volume: isValid ? volume : DEFAULT_VOLUME,
+    hasHeadphones: readValue(KEYS.hasHeadphones) === ON,
+  };
+}
+
+/**
+ * Get the settings outside of a component.
+ * @return The settings.
+ */
+export function getSound(): SoundSettings {
+  return current;
+}
+
+/**
+ * Change the settings, remember them and tell everything that depends on them.
+ * @param change What is different.
+ */
+export function changeSound(change: Partial<SoundSettings>): void {
+  current = {...current, ...change};
+  try {
+    localStorage.setItem(KEYS.isOn, current.isOn ? ON : OFF);
+    localStorage.setItem(KEYS.volume, String(current.volume));
+    localStorage.setItem(KEYS.hasHeadphones, current.hasHeadphones ? ON : OFF);
+  } catch {
+    // Keep it only for this visit when the browser blocks the storage.
   }
-  const oscillator = context.createOscillator();
-  const gain = context.createGain();
-  oscillator.type = 'square';
-  oscillator.frequency.value = TONES[tone];
-  gain.gain.value = VOLUME;
-  oscillator.connect(gain).connect(context.destination);
-  oscillator.start();
-  oscillator.stop(context.currentTime + SECONDS);
+  for (const listener of listeners) listener();
+}
+
+/**
+ * Run something after each change of the settings.
+ * @param listener What to run.
+ * @return Function that stops it.
+ */
+export function subscribeToSound(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/**
+ * Use the settings in a component.
+ * @return The settings.
+ */
+export function useSound(): SoundSettings {
+  return useSyncExternalStore(subscribeToSound, getSound);
 }

@@ -9,9 +9,9 @@ import {Button} from '../components/button.tsx';
 import {Clock} from '../components/clock.tsx';
 import {Row} from '../components/row.tsx';
 import {Screen} from '../components/screen.tsx';
+import {SoundControls} from '../components/sound_controls.tsx';
 import {LANGUAGES, setLanguage, useLanguage} from '../i18n/index.ts';
 import type {MatchState} from '../services/game.ts';
-import {isSoundOn, setSound} from '../services/sound.ts';
 
 interface Props {
   readonly match: MatchState | null;
@@ -37,27 +37,12 @@ export function Help({
   onClose,
 }: Props): ReactElement {
   const {language, texts} = useLanguage();
-  const [hasSound, setHasSound] = useState(isSoundOn);
   const [isLeaving, setLeaving] = useState(false);
 
-  const toggleSound = () => {
-    setSound(!hasSound);
-    setHasSound(!hasSound);
-  };
-
   return (
-    <Screen
-      isTight
-      left={
-        match && (
-          <>
-            <Clock match={match} />
-            <span className="goes-on">{texts.gameGoesOn}</span>
-          </>
-        )
-      }
-    >
+    <Screen isTight left={match && <Clock match={match} />}>
       <h1 className="title title-17">{texts.helpTitle}</h1>
+      {match && <p className="goes-on">{texts.gameGoesOn}</p>}
       <section className="stack-10">
         <h2 className="subtitle">{texts.language}</h2>
         <div className="big-languages">
@@ -80,18 +65,8 @@ export function Help({
         <Row label={texts.manual} onPress={onManual} />
         <Row label={texts.videos} onPress={onVideos} />
       </section>
+      <SoundControls />
       <section className="stack-8">
-        <button
-          type="button"
-          className="row"
-          aria-pressed={hasSound}
-          onClick={toggleSound}
-        >
-          <span>{texts.sound}</span>
-          <span className={hasSound ? 'switch is-on' : 'switch'}>
-            {hasSound ? texts.on : texts.off}
-          </span>
-        </button>
         <Row label={texts.privacy} onPress={onPrivacy} />
         {hasSeat && (
           <button
