@@ -95,6 +95,15 @@ services:
       - /repo/frontend/node_modules
       - checks-cache:/tmp/mypy
 
+  # Record the voice of the videos, without the internet. Only runs on request:
+  # docker compose run --rm --build narration
+  narration:
+    profiles: [narration]
+    build: ./scripts/narration
+    network_mode: none
+    volumes:
+      - .:/repo
+
 volumes:
   postgres-data:
   checks-cache:

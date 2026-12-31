@@ -42,9 +42,9 @@ _VERBS = frozenset(
         serve set shade share shift shorten show shrink shuffle simplify
         simulate skip solve sort speak spend split spread stack stand
         standardize start stop store style submit subscribe subtract sum
-        summarize swap take talk tell test title toggle train transform
-        translate treat turn undo update use validate vote wait walk warn watch
-        weigh weight welcome write
+        summarize swap synthesize take talk tell test title toggle train
+        transform translate treat turn undo update use validate vote wait walk
+        warn watch weigh weight welcome write
         """,
     )
 )
