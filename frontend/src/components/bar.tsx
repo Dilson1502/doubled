@@ -1,11 +1,12 @@
 /**
- * @file Draw the bar of every screen, with the language and the help.
+ * @file Draw the bar of every screen, with the sound, the language and the help.
  */
 
 import {createContext, useContext} from 'react';
 import type {ReactElement, ReactNode} from 'react';
 
 import {LANGUAGES, setLanguage, useLanguage} from '../i18n/index.ts';
+import {SoundButton} from './sound_button.tsx';
 
 /** Open the help over the current screen, which keeps its state. */
 export const HelpContext = createContext<() => void>(() => undefined);
@@ -21,6 +22,7 @@ export function Bar({children}: {readonly children?: ReactNode}): ReactElement {
     <div className="bar">
       <div className="bar-left">{children}</div>
       <div className="bar-right">
+        <SoundButton />
         <div className="languages" role="group" aria-label={texts.language}>
           {LANGUAGES.map(({id, name}) => (
             <button

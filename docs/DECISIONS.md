@@ -37,6 +37,8 @@
 | The fonts are packages, served by nginx | The page makes no external requests |
 | The videos are drawn by the page, with captions | The language can change in the middle of one |
 | Their voice is synthetic, recorded once and kept in the page | The owner asked for it. It sounds the same in every phone and spends no calls. [VOICES.md](VOICES.md) has the licenses |
+| The page computes the sounds and the music of the game, without recordings | The owner wants no problem with rights. There is nothing to license, download or credit |
+| One mute button in the bar, and one volume in the help | They rule what goes out through `services/audio.ts`. The voice of the videos has its own switch until it goes out there too |
 | The screens only know the interface `Game` | The simulated match and the real one use the same screens |
 | The server moves the phases, so those buttons only show the time left | Nobody can end the meeting of the others |
 | Other ports than `groot` | Both can run at the same time |
@@ -53,6 +55,38 @@
   nothing: the character goes on.
 - After a restart, the AI keeps its persona and its calls, but forgets whom it
   had seen before.
+
+## What sounds, and when
+
+Friends play in the same room, so everybody hears every phone. During a match,
+a phone only plays what all the others play at the same moment.
+`services/public_match.ts` chooses what may sound, and never reads the secrets
+of the player.
+
+| Moment | What sounds | Who hears it |
+|---|---|---|
+| From the first touch until the match starts | Calm music, and each touch | That phone |
+| Waiting room | Somebody comes, goes or is ready | Every phone |
+| Map, meeting and votes | Music that the code invents from the clock of the server, with more notes as the repairs and the rounds advance, and a beep in the last 5 seconds | Every phone, together |
+| Start of a round, a meeting or a vote | A signal for each | Every phone |
+| Repair or sabotage | A signal for each | Every phone |
+| Message in a meeting | The same note, whoever writes | Every phone, with the author |
+| Result and end | Right, wrong or nobody; victory or defeat | Every phone |
+| Touches, footsteps, messages in a room and refused actions, in a match | Short notes | Only who says that they use headphones |
+
+These stay silent on purpose:
+
+- Being replaced, eliminated or expelled, losing a life, and the role.
+- The actions of the impostor. The signal of a sabotage comes from the server,
+  the same for everybody.
+- A message in a room: two phones that sound together would tell who was with
+  whom, and so who eliminated somebody.
+- Every touch during a match: a message or a step without a touch before it
+  would tell that an AI did it.
+
+The manual and the videos silence the music, because the videos have a voice.
+
+Everything that sounds is also on the screen, so the game works without sound.
 
 ## Rules that the owner chose
 

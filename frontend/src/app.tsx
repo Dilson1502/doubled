@@ -7,6 +7,7 @@ import {useEffect, useState, useSyncExternalStore} from 'react';
 import type {ReactElement} from 'react';
 
 import {HelpContext} from './components/bar.tsx';
+import {useSounds} from './components/use_sounds.ts';
 import {useLanguage} from './i18n/index.ts';
 import {Manual, Videos} from './manual/index.tsx';
 import type {ModelProvider, RoomOptions} from './protocol.ts';
@@ -181,6 +182,7 @@ export function App({
   const isConnected = link === 'open';
   const hasSeat = lobby !== null || match !== null;
   const overlay = overlays.at(-1);
+  useSounds(state, overlay === 'manual' || overlay === 'videos');
 
   useEffect(() => {
     document.documentElement.lang = language;

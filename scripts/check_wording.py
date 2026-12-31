@@ -21,30 +21,30 @@ _VERBS = frozenset(
         """
         accept accuse act add adjust advance aggregate align allow analyze
         announce answer apply ask assemble assess assume attend audit average
-        borrow bring build call cancel center change check choose claim classify
-        clean clear close color combine compare complete compute configure
-        confirm connect continue control convert coordinate copy correct count
-        cover create cut darken deal decide declare decode define delay delete
-        deliver deploy describe detail disconnect discuss divide do download
-        draw drop edit eliminate encrypt end estimate evaluate expect expel
-        explain express extend extract fail fetch fill filter find finish fit
-        fix flag follow forecast forget format forward gather generate get give
-        go group guess help hide hold identify ignore imitate import include
-        insert install interpret interview invent invite join keep know label
-        learn leave let limit list listen load locate lock look lose make mark
-        measure meet mix move name need never normalize note notice number offer
-        open order pair parse pick pivot place plan play predict prepare press
-        pretend prevent print produce project provide publish push put query
-        quote rank read receive recognize record refresh refuse reject release
-        remember remind remove render renew repair repeat replace report
-        represent request require reserve resolve restore resume return reuse
-        reveal round run sabotage save say score search see select send separate
-        serve set shade share shift shorten show shrink shuffle simplify
-        simulate skip solve sort speak spend split spread stack stand
-        standardize start stop store style submit subscribe subtract sum
-        summarize swap synthesize take talk tell test title toggle train
-        transform translate treat turn undo update use validate vote wait walk
-        warn watch weigh weight welcome write
+        avoid borrow bring build call cancel center change check choose claim
+        classify clean clear close color combine compare complete compose
+        compute configure confirm connect continue control convert coordinate
+        copy correct count cover create cut darken deal decide declare decode
+        define delay delete deliver deploy describe detail disconnect discuss
+        divide do download draw drop edit eliminate encrypt end estimate
+        evaluate expect expel explain express extend extract fail fetch fill
+        filter find finish fit fix flag follow forecast forget format forward
+        gather generate get give go group guess help hide hold hush identify
+        ignore imitate import include insert install interpret interview invent
+        invite join keep know label learn leave let limit list listen load
+        locate lock look lose make mark measure meet mix move name need never
+        normalize note notice number offer open order pair parse pick pivot
+        place plan play predict prepare press pretend prevent print produce
+        project provide publish push put query quote rank read receive recognize
+        record refresh refuse reject release remember remind remove render renew
+        repair repeat replace report represent request require reserve resolve
+        restore resume return reuse reveal round run sabotage save say score
+        search see select send separate serve set shade share shift shorten show
+        shrink shuffle silence simplify simulate skip slide solve sort speak
+        spend split spread stack stand standardize start stay stop store style
+        submit subscribe subtract sum summarize swap synthesize take talk tell
+        test title toggle train transform translate treat turn undo unlock
+        update use validate vote wait walk warn watch weigh weight welcome write
         """,
     )
 )
