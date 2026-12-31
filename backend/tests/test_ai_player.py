@@ -17,6 +17,7 @@ from src.io.schemas import views
 from src.services.ai import answers
 from src.services.ai import persona as personas
 from src.services.ai import player as players
+from src.services.ai import style
 from src.services.ai.texts import catalog
 
 _NOW_MS = 1_800_000_000_000
@@ -396,7 +397,11 @@ def test_without_the_model_it_still_answers_who_asks(
     player = _create_player(_Gate(llm.LlmResult(outcome)), language)
     speech = _talk(player, _create_view((("c2", "Nico?"),)))
     assert speech is not None
-    assert speech.text in catalog.TEXTS[language].saved_answers
+    messages = _SPANISH if language == "es" else _ENGLISH
+    assert speech.text in {
+        style.imitate_style(text, messages)
+        for text in catalog.TEXTS[language].saved_answers
+    }
     silent = _create_player(_Gate(llm.LlmResult(outcome)), language)
     assert _talk(silent, _create_view((("c2", "hola"),))) is None
 
@@ -405,7 +410,7 @@ def test_the_saved_answers_never_repeat() -> None:
     player = _create_player(_Gate(llm.LlmResult("limited")), calls_used=40)
     said = []
     for i in range(len(catalog.TEXTS["es"].saved_answers) + 1):
-        view = _create_view((("c2", "Nico?"),))
+        view = _create_view((("c2", "Nico?"),), match_round=i + 1)
         later = i * 10_000
         view = view.model_copy(
             update={
@@ -422,6 +427,112 @@ def test_the_saved_answers_never_repeat() -> None:
     assert said[-1] is None
     texts = [speech.text for speech in said if speech]
     assert len(set(texts)) == len(catalog.TEXTS["es"].saved_answers)
+
+
+def _wait(view: views.PlayerView, seconds: float) -> views.PlayerView:
+    """Look at the same view some time later.
+
+    Args:
+        view: The view.
+        seconds: How much later.
+
+    Returns:
+        The later view.
+    """
+    return view.model_copy(update={"now_ms": view.now_ms + int(seconds * 1000)})
+
+
+def test_a_question_after_an_opinion_waits_for_the_model() -> None:
+    gate = _Gate({"text": "fue raro"}, {"text": "en la cocina"})
+    player = _create_player(gate)
+    assert _talk(player, _create_view((("c3", "hola"),)))
+    asked = _create_view((("c3", "hola"), ("c2", "Nico donde estabas?")))
+    asked = asked.model_copy(
+        update={
+            "chat": (
+                asked.chat[0],
+                asked.chat[1].model_copy(update={"said_at_ms": _NOW_MS + 500}),
+            )
+        }
+    )
+    # Do not use a saved answer while there are calls: answer a bit later.
+    assert _talk(player, _wait(asked, 1)) is None
+    speech = _talk(player, _wait(asked, 4))
+    assert speech is not None
+    assert speech.text == "en la cocina"
+    assert [call.priority for call in gate.calls] == [3, 2]
+
+
+def test_a_round_has_only_one_saved_answer() -> None:
+    player = _create_player(_Gate(llm.LlmResult("limited")))
+    first = _create_view((("c2", "Nico?"),))
+    assert _talk(player, first) is not None
+    again = first.model_copy(
+        update={
+            "chat": (
+                first.chat[0].model_copy(update={"said_at_ms": _NOW_MS + 9000}),
+            )
+        }
+    )
+    assert _talk(player, _wait(again, 10)) is None
+    later = again.model_copy(update={"round": 2})
+    assert _talk(player, _wait(later, 20)) is None
+    later = later.model_copy(
+        update={
+            "chat": (
+                first.chat[0].model_copy(
+                    update={"said_at_ms": _NOW_MS + 25_000}
+                ),
+            )
+        }
+    )
+    assert _talk(player, _wait(later, 26)) is not None
+
+
+@pytest.mark.parametrize(
+    ("samples", "expected"),
+    [
+        ((), "no sé, no vi nada"),
+        (("yo estaba en motores jaja", "quien fue?"), "no se no vi nada"),
+        (("no sé, creo Ana",), "no sé, no vi nada"),
+        (("Yo estaba allá.", "Bueno, no fui."), "No sé, no vi nada."),
+    ],
+)
+def test_a_saved_answer_looks_like_the_person(
+    samples: tuple[str, ...], expected: str
+) -> None:
+    assert style.imitate_style("no sé, no vi nada", samples) == expected
+
+
+def test_the_model_does_not_add_accents_that_the_person_never_writes() -> None:
+    # Use part of a real answer of the model, for a person without accents.
+    text = "Beto reparó en bodega y nadie lo vio allá jaja"
+    speech = _talk(
+        _create_player(_Gate({"text": text})), _create_view((("c2", "Nico?"),))
+    )
+    assert speech is not None
+    assert speech.text == ("Beto reparo en bodega y nadie lo vio alla jaja")
+    assert style.imitate_signs("¿mañana? sí", ("si?",)) == "mañana? si"
+
+
+@pytest.mark.parametrize(
+    ("language", "text"),
+    [
+        ("es", "voto a Beto de impostor y a Sara de IA jaja"),
+        ("en", "beto is the imposter lol"),
+    ],
+)
+def test_nobody_is_the_impostor_when_there_is_none(
+    language: names.Language, text: str
+) -> None:
+    gate = _Gate({"text": text})
+    chat = (("c2", "hola"),)
+    without = _create_view(chat, votes=("ai",))
+    assert _talk(_create_player(gate, language), without) is None
+    assert _talk(_create_player(gate, language), _create_view(chat))
+    told, not_told = (call.request.messages[0].content for call in gate.calls)
+    assert catalog.TEXTS[language].no_impostor in told
+    assert catalog.TEXTS[language].no_impostor not in not_told
 
 
 def test_the_calls_last_for_the_whole_match() -> None:

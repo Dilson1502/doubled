@@ -19,6 +19,7 @@ from src.services import interfaces
 from src.services.ai import answers
 from src.services.ai import persona as personas
 from src.services.ai import prompts
+from src.services.ai import style
 from src.services.ai.texts import catalog
 from src.services.ai.texts import shape
 from src.transforms import station_map
@@ -128,9 +129,11 @@ class AiPlayer:
         self._sightings: list[prompts.Sighting] = []
         self._read_until_ms = 0
         self._next_call_ms = 0
+        self._next_reply_ms = 0
         self._opened_round = 0
         self._is_talking = False
         self._used_answers: set[str] = set()
+        self._saved_answer_round = 0
         self._provisional = Ballot()
         self._provisional_round = 0
 
@@ -177,12 +180,16 @@ class AiPlayer:
         task = self._choose_task(view)
         if task is None:
             return None
+        if view.now_ms < self._next_reply_ms:
+            # Leave the line unread, to answer it in a moment.
+            return None
         can_call = self._can_call(view, task)
         if not can_call and task != "reply":
             return None
         heard_ms = view.chat[-1].said_at_ms if view.chat else view.now_ms
         self._read_until_ms = heard_ms
         self._next_call_ms = view.now_ms + int(_GAPS_S[task] * _MS_PER_S)
+        self._next_reply_ms = view.now_ms + int(_GAPS_S["reply"] * _MS_PER_S)
         self._opened_round = view.round
         started = time.monotonic()
         text = None
@@ -193,7 +200,7 @@ class AiPlayer:
             finally:
                 self._is_talking = False
         if text is None and task == "reply":
-            text = self._choose_saved_answer()
+            text = self._choose_saved_answer(view.round)
         if not text:
             return None
         now_ms = view.now_ms + int((time.monotonic() - started) * _MS_PER_S)
@@ -295,8 +302,6 @@ class AiPlayer:
         Returns:
             Whether they do.
         """
-        if view.now_ms < self._next_call_ms:
-            return False
         allowance = self._max_calls * view.round // view.rounds
         kept = _CALLS_FOR_VOTE if view.own.can_vote else 0
         if task != "reply":
@@ -326,11 +331,17 @@ class AiPlayer:
         if turn.impostor_vote or turn.ai_vote:
             self._provisional = Ballot(turn.impostor_vote, turn.ai_vote)
             self._provisional_round = view.round
+        texts = catalog.TEXTS[self._persona.language]
+        if "impostor" not in view.votes and texts.impostor_words.search(
+            turn.text
+        ):
+            return None
+        text = style.imitate_signs(turn.text, self._persona.samples)
         own = self._persona.character
         said = {
             line.text.casefold() for line in view.chat if line.character == own
         }
-        return None if turn.text.casefold() in said else turn.text
+        return None if text.casefold() in said else text
 
     async def _ask(
         self,
@@ -376,19 +387,28 @@ class AiPlayer:
             result.reply.text, name, prompts.list_candidates(view)
         )
 
-    def _choose_saved_answer(self) -> str | None:
+    def _choose_saved_answer(self, match_round: int) -> str | None:
         """Choose a sentence for when the model does not answer.
 
+        Several in a row would give the AI away, more than its silence.
+
+        Args:
+            match_round: Current round.
+
         Returns:
-            One that was not used in this match, or nothing when none is left.
+            One that was not used in this match, as this person would write it,
+            or nothing when none is left or this round already had one.
         """
+        if self._saved_answer_round == match_round:
+            return None
         texts = catalog.TEXTS[self._persona.language].saved_answers
         left = [text for text in texts if text not in self._used_answers]
         if not left:
             return None
         chosen = self._random.choice(left)
         self._used_answers.add(chosen)
-        return chosen
+        self._saved_answer_round = match_round
+        return style.imitate_style(chosen, self._persona.samples)
 
     def _compute_speech(
         self, view: views.PlayerView, text: str, heard_ms: int, now_ms: int

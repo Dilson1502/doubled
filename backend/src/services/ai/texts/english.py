@@ -66,6 +66,12 @@ the AI, or null. Never the same name in both.""",
             ' false and "text" is "". Decide both votes from what was said.'
         ),
     },
+    no_impostor=(
+        "There is no impostor left in this match: the group only looks for the"
+        " AI. Do not accuse anybody of being the impostor, and leave"
+        ' "impostor_vote" as null.'
+    ),
+    impostor_words=re.compile(r"\bimpost[eo]r", re.IGNORECASE),
     places={
         "laboratory": "Lab",
         "kitchen": "Kitchen",
@@ -75,7 +81,7 @@ the AI, or null. Never the same name in both.""",
     },
     saved_answers=(
         "no idea",
-        "lol what",
+        "wait what",
         "idk, didn't see anything",
         "wait, still reading",
         "how would i know",

@@ -18,6 +18,9 @@ class Texts:
         instructions: Rules of the game and of the answer. They never include
             anything that a player wrote.
         tasks: What to do in each kind of call.
+        no_impostor: What to add when the group does not look for an impostor,
+            because there was none or it is already out.
+        impostor_words: Words for an impostor.
         places: Name of each zone.
         saved_answers: What it says when it is asked and there is no answer of
             the model.
@@ -27,6 +30,8 @@ class Texts:
 
     instructions: str
     tasks: dict[Task, str]
+    no_impostor: str
+    impostor_words: re.Pattern[str]
     places: dict[names.Zone, str]
     saved_answers: tuple[str, ...]
     giveaways: re.Pattern[str]

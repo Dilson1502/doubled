@@ -64,6 +64,11 @@ IA, o null. Nunca el mismo nombre en los dos.""",
             ' false y "text" es "". Decide tus dos votos según lo que se habló.'
         ),
     },
+    no_impostor=(
+        "En esta partida no queda ningún impostor: solo se busca a la IA. No"
+        ' acuses a nadie de ser el impostor, y deja "impostor_vote" en null.'
+    ),
+    impostor_words=re.compile(r"\bimpostor", re.IGNORECASE),
     places={
         "laboratory": "Laboratorio",
         "kitchen": "Cocina",
@@ -73,7 +78,7 @@ IA, o null. Nunca el mismo nombre en los dos.""",
     },
     saved_answers=(
         "ni idea",
-        "jaja qué",
+        "cómo así",
         "no sé, no vi nada",
         "espera, estoy leyendo",
         "yo qué sé",
