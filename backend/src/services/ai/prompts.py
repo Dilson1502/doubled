@@ -134,11 +134,12 @@ def build_request(
     """
     texts = catalog.TEXTS[persona.language]
     data = _describe_match(view, persona, sightings)
+    orders = [texts.instructions, texts.tasks[task]]
+    if "impostor" not in view.votes:
+        orders.append(texts.no_impostor)
     return llm.ChatRequest(
         messages=(
-            llm.ChatMessage(
-                "system", f"{texts.instructions}\n\n{texts.tasks[task]}"
-            ),
+            llm.ChatMessage("system", "\n\n".join(orders)),
             llm.ChatMessage("user", json.dumps(data, ensure_ascii=False)),
         ),
         max_tokens=_MAX_TOKENS,

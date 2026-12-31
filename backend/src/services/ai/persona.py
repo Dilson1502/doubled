@@ -43,6 +43,11 @@ class Persona:
     messages: tuple[str, ...] = dataclasses.field(repr=False)
     speed: float
 
+    @property
+    def samples(self) -> tuple[str, ...]:
+        """Return what shows how they write: the chat, or else the interview."""
+        return self.messages or self.answers
+
 
 def guess_language(texts: Iterable[str]) -> names.Language | None:
     """Guess the language of some texts by their most common words.
