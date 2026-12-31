@@ -242,6 +242,135 @@ export const EN: typeof ES = {
   share: 'SHARE',
   shared: 'COPIED',
 
+  // Explain the game in the manual.
+  manualTitle: 'MANUAL',
+  manualIntroduction: 'Read it in 3 minutes or jump to what you need.',
+  contents: 'Contents',
+  previous: 'BACK',
+  done: 'DONE',
+  phases: {
+    map: 'Map',
+    meeting: 'Meeting',
+    vote: 'Votes',
+    result: 'Result',
+  },
+  manualPages: {
+    goal: {
+      title: 'The goal',
+      points: [
+        'Most players are crewmates: they repair, chat and vote.',
+        'The impostor is a friend. They sabotage and eliminate.',
+        "The AI takes someone's place and writes like them.",
+        'The crew wins by voting out every enemy. Any enemy still inside ' +
+          'wins on their own.',
+      ],
+    },
+    round: {
+      title: 'One round',
+      points: [
+        'Map: walk, repair and talk to whoever is in your room.',
+        'Meeting: everyone writes. Time to accuse and defend.',
+        'Votes and result: see who leaves or which accusation failed.',
+        'There are 5 rounds, or 3 with a single enemy.',
+      ],
+    },
+    map: {
+      title: 'The map',
+      points: [
+        'Tap a tile and your character walks there.',
+        'You only see people in the same room as you.',
+        'A repair takes 5 seconds without moving. At 8 repairs, the group ' +
+          'gets a clue.',
+        'Being alone is dangerous. That is when both enemies strike.',
+      ],
+    },
+    votes: {
+      title: 'Votes and lives',
+      points: [
+        'You vote for who is the impostor and who is the AI, while both are ' +
+          'in play. You can also vote Nobody.',
+        'Someone is accused if at least half vote for them.',
+        'If the accusation is wrong, nobody leaves. Those who voted for that ' +
+          'name lose a life.',
+        "Only you see your lives. With none left you keep playing, but can't " +
+          'vote.',
+      ],
+    },
+    impostor: {
+      title: 'If you are the impostor',
+      points: [
+        'You get one action per round: sabotage or eliminate.',
+        'Sabotage undoes 2 repairs and everyone learns which room it was.',
+        'Eliminating only works alone with someone, from round 2.',
+        'The AI is not your ally. Try to eliminate it and you fail and waste ' +
+          'your action.',
+      ],
+    },
+    out: {
+      title: 'If you are taken out',
+      points: [
+        'If the AI replaces you, you see what your character sees and ' +
+          'predict who gets accused.',
+        'If that AI is voted out, you return with at least one life.',
+        "If the impostor eliminates you, you don't return, but you see " +
+          'everything.',
+        "Don't tell anyone what you see.",
+      ],
+    },
+    host: {
+      title: 'Hosting a room',
+      points: [
+        'Choose whether there is an AI. With 4 players, it plays without an ' +
+          'impostor.',
+        'Choose 1 to 3 lives per player. More lives make enemies easier to ' +
+          'find.',
+        'Share the link or the code. Nobody has to sign up.',
+        'Each player picks a language and can change it anytime.',
+      ],
+    },
+  },
+
+  // Tell the videos, which have captions instead of a voice.
+  play: 'PLAY',
+  pause: 'PAUSE',
+  goBack: 'Back',
+  sceneOf: (n, total) => `Scene ${n} of ${total}`,
+  videoTitles: {
+    about: 'What is Doubled',
+    votes: 'Votes and lives',
+    replaced: 'You were replaced',
+    host: 'Create your room',
+  },
+  videoCaptions: {
+    friends: 'A group of friends enters a station.',
+    impostor: 'One is the impostor. They sabotage and eliminate.',
+    alone: 'And an AI looks for whoever is left alone.',
+    replaced: "It takes Nico's place and writes like Nico.",
+    talk: "Talk to everyone. Who can't remember what you did together?",
+    motto: "One friend is lying. One isn't your friend.",
+    twoVotes: 'After every meeting you vote twice: impostor and AI.',
+    half: 'If at least half vote for someone, they are accused.',
+    right: 'If you are right, the enemy is out.',
+    wrong: 'Wrong name? Nobody leaves. Whoever voted for it loses a life.',
+    noLives: "With no lives you keep playing, but can't vote.",
+    taken: 'You were alone and the AI took your place.',
+    watch: 'Now it writes as you. You see what your character sees.',
+    predict: 'Predict who they will accuse.',
+    comeBack: 'If the AI is voted out, you are back in.',
+    chooseAi: 'Create the room and choose whether an AI sneaks in.',
+    chooseLives: 'Choose how many lives each player gets.',
+    shareCode: 'Share the code or the link with your friends.',
+    chooseLanguage:
+      'Everyone plays in their own language and can switch anytime.',
+    start: 'When everyone is in, start.',
+  },
+  videoLines: {
+    askMemory: 'where did we go for my birthday?',
+    forgetMemory: "lol I don't remember",
+    askName: 'nico is that you?',
+    pretend: 'lol who else',
+  },
+
   // Help at any moment.
   helpTitle: 'HELP AND SETTINGS',
   gameGoesOn: 'The game goes on',
@@ -249,7 +378,6 @@ export const EN: typeof ES = {
     'It only changes for you. Messages from others appear as they wrote them.',
   manual: 'Game manual',
   videos: 'Short videos',
-  comingSoon: 'It will be here very soon.',
   sound: 'Sound',
   on: 'ON',
   off: 'OFF',

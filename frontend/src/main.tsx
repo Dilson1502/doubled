@@ -12,6 +12,7 @@ import {Start} from './start.tsx';
 import './styles/main.css';
 import './styles/screens.css';
 import './styles/map.css';
+import './styles/manual.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing element: root');
