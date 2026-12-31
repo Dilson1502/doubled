@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Callable
+import dataclasses
 import json
 import time
 
@@ -190,6 +191,37 @@ def test_the_calls_left_are_unknown_when_nobody_says_them(
         _create_settings(), httpx.MockTransport(lambda _: answer)
     )
     assert asyncio.run(provider.count_calls_left()) == expected
+
+
+@pytest.mark.parametrize(
+    ("allows_training", "expected"), [(False, "deny"), (True, "allow")]
+)
+def test_nobody_trains_without_permission(
+    allows_training: bool, expected: str
+) -> None:
+    seen: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        """Keep the request.
+
+        Args:
+            request: What was sent.
+
+        Returns:
+            A right answer.
+        """
+        seen.append(request)
+        return httpx.Response(200, json=_ANSWER)
+
+    llm_settings = dataclasses.replace(
+        _create_settings(), allows_training=allows_training
+    )
+    provider = openrouter.OpenRouterProvider(
+        llm_settings, httpx.MockTransport(answer)
+    )
+    asyncio.run(provider.complete(_REQUEST))
+    body = json.loads(seen[0].content)
+    assert body["provider"] == {"data_collection": expected}
 
 
 def test_the_catalog_chooses_by_name() -> None:
