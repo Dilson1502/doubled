@@ -336,10 +336,9 @@ export const EN: typeof ES = {
     },
   },
 
-  // Tell the videos, which have captions instead of a voice.
+  // Tell the videos, which have a voice and captions.
   play: 'PLAY',
   pause: 'PAUSE',
-  voice: 'Voice',
   goBack: 'Back',
   sceneOf: (n, total) => `Scene ${n} of ${total}`,
   videoTitles: {

@@ -1,53 +1,11 @@
 /**
- * @file Play the recorded voice of the videos. Everything about whether it may
- * sound, and where, is in the first three functions.
+ * @file Play the recorded voice of the videos. The sound of the whole page
+ * decides whether it is heard, and how loud.
  */
 
-const STORAGE_KEY = 'voice';
+import type {AudioOutput} from '../services/audio.ts';
 
-/** Hold what plays the sound, and where it goes. */
-export interface Output {
-  readonly context: AudioContext;
-  readonly output: AudioNode;
-}
-
-let context: AudioContext | null = null;
 const clips = new Map<string, Promise<AudioBuffer | null>>();
-
-/**
- * Tell whether this person wants to hear the voice.
- * @return Whether they do. It is true until they turn it off.
- */
-export function isVoiceOn(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-/**
- * Keep whether this person wants to hear the voice.
- * @param isOn Whether they do.
- */
-export function setVoiceOn(isOn: boolean): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, isOn ? 'on' : 'off');
-  } catch {
-    // Ignore it: the browser may block the storage.
-  }
-}
-
-/**
- * Open the sound. Call it first during a touch, or the phones refuse it.
- * @return Where to play, or null if the browser has no sound.
- */
-export function openOutput(): Output | null {
-  if (typeof AudioContext === 'undefined') return null;
-  context ??= new AudioContext();
-  if (context.state !== 'running') void context.resume();
-  return {context, output: context.destination};
-}
 
 /**
  * Download a recording and prepare it.
@@ -55,7 +13,10 @@ export function openOutput(): Output | null {
  * @param url Its address.
  * @return The recording, or null if it did not arrive.
  */
-async function fetchClip(to: Output, url: string): Promise<AudioBuffer | null> {
+async function fetchClip(
+  to: AudioOutput,
+  url: string,
+): Promise<AudioBuffer | null> {
   try {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Status ${response.status}`);
@@ -73,7 +34,10 @@ async function fetchClip(to: Output, url: string): Promise<AudioBuffer | null> {
  * @param url Its address.
  * @return The recording, or null if it did not arrive.
  */
-export function loadClip(to: Output, url: string): Promise<AudioBuffer | null> {
+export function loadClip(
+  to: AudioOutput,
+  url: string,
+): Promise<AudioBuffer | null> {
   const clip = clips.get(url) ?? fetchClip(to, url);
   clips.set(url, clip);
   return clip;
@@ -87,7 +51,7 @@ export function loadClip(to: Output, url: string): Promise<AudioBuffer | null> {
  * @return Function that stops it.
  */
 export function playClip(
-  to: Output,
+  to: AudioOutput,
   clip: AudioBuffer,
   from: number,
 ): () => void {

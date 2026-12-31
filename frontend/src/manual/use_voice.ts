@@ -5,8 +5,9 @@
 import {useEffect, useEffectEvent} from 'react';
 
 import type {Language} from '../protocol.ts';
+import {unlockAudio} from '../services/audio.ts';
 import type {Scene} from './videos.ts';
-import {loadClip, openOutput, playClip} from './voice.ts';
+import {loadClip, playClip} from './voice.ts';
 
 const SECOND_MS = 1000;
 
@@ -42,7 +43,7 @@ export function useVoice({
   );
 
   useEffect(() => {
-    const to = isSpeaking ? openOutput() : null;
+    const to = isSpeaking ? unlockAudio() : null;
     if (!to) return undefined;
     let isOver = false;
     let stop: (() => void) | null = null;
