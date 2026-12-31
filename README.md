@@ -12,9 +12,7 @@ finding every enemy.
 
 ## Usage
 
-Only Docker is needed. Copy the settings, write your key of
-[OpenRouter](https://openrouter.ai/settings/keys) in `LLM_API_KEY`, and start
-everything:
+Only Docker is needed. Copy the settings and start everything:
 
 ```sh
 cp .env.example .env
@@ -34,6 +32,12 @@ the database `doubled`.
 To review the screens one by one, with data already in place, open
 http://localhost:8180/?scene=list. To play alone against invented people, without
 using the server, open http://localhost:8180/?scene=demo.
+
+The AI starts with fixed answers. To play with a real model, write
+`LLM_PROVIDER=openrouter` and your key of
+[OpenRouter](https://openrouter.ai/settings/keys) in `LLM_API_KEY`. The free
+model also needs `LLM_ALLOWS_TRAINING=true`, which lets its provider train with
+what the players write.
 
 Git ignores `.env`. Never write a real key in `.env.example`.
 
@@ -174,7 +178,8 @@ the rest, and "Re-run failed jobs" tries again. To go back, revert the commit in
    These variables have the same names and values as in
    [.env.example](.env.example): `MAX_AIS_PER_ROOM`, `LLM_PROVIDER`,
    `LLM_BASE_URL`, `LLM_MODEL`, `LLM_MAX_PER_MINUTE`, `LLM_MAX_PER_DAY` and
-   `LLM_MAX_PER_AI`.
+   `LLM_MAX_PER_AI`. `LLM_ALLOWS_TRAINING` is optional: only `true` lets the
+   provider train with what the players write, and some free models need it.
 
 Each release copies `LLM_API_KEY` and that last group to the backend service.
 Change them in GitHub, not in Railway, and push a tag.
