@@ -2,3 +2,4 @@
 *.parquet binary
 *.xlsx binary
 *.tif binary
+*.mp3 binary

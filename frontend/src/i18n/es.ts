@@ -340,6 +340,7 @@ export const ES = {
   // Tell the videos, which have captions instead of a voice.
   play: 'VER',
   pause: 'PAUSA',
+  voice: 'Voz',
   goBack: 'Volver',
   sceneOf: (n: number, total: number): string => `Escena ${n} de ${total}`,
   videoTitles: {

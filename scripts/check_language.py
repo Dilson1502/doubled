@@ -26,7 +26,7 @@ _ALLOWED = (
     "frontend/src/i18n/es.ts",
     "scripts/check_language.py",
 )
-_SKIPPED_SUFFIXES = {".png", ".svg", ".woff2"}
+_SKIPPED_SUFFIXES = {".mp3", ".png", ".svg", ".woff2"}
 
 
 def _list_tracked_files() -> list[pathlib.Path]:
