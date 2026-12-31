@@ -243,7 +243,7 @@
 
 .video-picker button {
   min-height: 44px;
-  padding: 0 4px;
+  padding: 0 2px;
   border: 3px solid var(--panel);
   background: var(--panel);
   font-size: 23px;
@@ -259,7 +259,7 @@
 .scene {
   --unit: max(
     0.74px,
-    min(1.1185px, (100vw - 48px) / 270, (100dvh - 310px) / 480)
+    min(1.1185px, (100vw - 48px) / 270, (100dvh - 318px) / 480)
   );
 
   display: flex;
