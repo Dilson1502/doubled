@@ -54,13 +54,14 @@ jobs:
           LLM_MAX_PER_MINUTE: ${{ vars.LLM_MAX_PER_MINUTE }}
           LLM_MAX_PER_DAY: ${{ vars.LLM_MAX_PER_DAY }}
           LLM_MAX_PER_AI: ${{ vars.LLM_MAX_PER_AI }}
+          LLM_ALLOWS_TRAINING: ${{ vars.LLM_ALLOWS_TRAINING || 'false' }}
         run: |
           missing=0
           for name in RAILWAY_API_TOKEN DATABASE_URL LLM_API_KEY \
             RAILWAY_PROJECT_ID RAILWAY_BACKEND_SERVICE \
             RAILWAY_FRONTEND_SERVICE APP_URL MAX_AIS_PER_ROOM LLM_PROVIDER \
             LLM_BASE_URL LLM_MODEL LLM_MAX_PER_MINUTE LLM_MAX_PER_DAY \
-            LLM_MAX_PER_AI; do
+            LLM_MAX_PER_AI LLM_ALLOWS_TRAINING; do
             if [ -z "${!name}" ] || [ "${!name}" = replace-me ]; then
               echo "::error::Fill in $name in Settings > Secrets and variables > Actions."
               missing=1
@@ -123,6 +124,7 @@ jobs:
           LLM_MAX_PER_MINUTE: ${{ vars.LLM_MAX_PER_MINUTE }}
           LLM_MAX_PER_DAY: ${{ vars.LLM_MAX_PER_DAY }}
           LLM_MAX_PER_AI: ${{ vars.LLM_MAX_PER_AI }}
+          LLM_ALLOWS_TRAINING: ${{ vars.LLM_ALLOWS_TRAINING || 'false' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
         run: |
           target=(--project "$RAILWAY_PROJECT_ID"
@@ -131,7 +133,8 @@ jobs:
             "${target[@]}")"
           changed=()
           for name in MAX_AIS_PER_ROOM LLM_PROVIDER LLM_BASE_URL LLM_MODEL \
-            LLM_MAX_PER_MINUTE LLM_MAX_PER_DAY LLM_MAX_PER_AI LLM_API_KEY; do
+            LLM_MAX_PER_MINUTE LLM_MAX_PER_DAY LLM_MAX_PER_AI \
+            LLM_ALLOWS_TRAINING LLM_API_KEY; do
             value="$(jq -r --arg name "$name" '.[$name] // empty' \
               <<<"$current")"
             if [ "$value" != "${!name}" ]; then
