@@ -9,6 +9,7 @@ import {App} from '../src/app.tsx';
 import {EN} from '../src/i18n/en.ts';
 import {ES} from '../src/i18n/es.ts';
 import {setLanguage} from '../src/i18n/index.ts';
+import {TOPICS} from '../src/i18n/topics.ts';
 import {Manual, Videos} from '../src/manual/index.tsx';
 import {
   SCENE_MS,
@@ -19,6 +20,7 @@ import {
   measureLift,
 } from '../src/manual/timeline.ts';
 import {VIDEOS} from '../src/manual/videos.ts';
+import {REPAIR_ALONE_MS, REPAIR_MS} from '../src/services/match.ts';
 import {SimulatedGame} from '../src/simulation/game.ts';
 import {PROVIDER, STATION} from './station.ts';
 
@@ -200,6 +202,22 @@ test('every scene can be drawn from its start to its end', () => {
       wait(SCENE_MS - 100);
     }
     screen.getByRole('button', {name: ES.play});
+  }
+});
+
+test('the videos show the times of a repair', () => {
+  const scenes = VIDEOS.flatMap((video) => video.scenes);
+  const countSteps = (caption: string) =>
+    scenes.find((scene) => scene.caption === caption)?.steps?.total;
+  expect(countSteps('stayStill')).toBe(REPAIR_MS / 1000);
+  expect(countSteps('repairAlone')).toBe(REPAIR_ALONE_MS / 1000);
+});
+
+test('the videos do not reveal which real topics are similar', () => {
+  const real = Object.values(TOPICS).flatMap(({es, en}) => [es, en]);
+  for (const {videoLines} of [ES, EN]) {
+    expect(real).not.toContain(videoLines.topic);
+    expect(real).not.toContain(videoLines.similarTopic);
   }
 });
 

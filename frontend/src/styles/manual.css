@@ -494,7 +494,7 @@
   font: calc(var(--unit) * 24) / 1.05 var(--text-font);
 }
 
-.scene-note.is-impostor {
+.scene-note.is-other {
   border-color: var(--impostor);
 }
 

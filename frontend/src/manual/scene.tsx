@@ -119,7 +119,7 @@ function NoteDrawing({
   if (time < note.at) return null;
   return (
     <p
-      className={`scene-note is-${note.tone}`}
+      className={`scene-note ${note.isOther ? 'is-other' : ''}`}
       style={{top: convertLength(note.y)}}
     >
       {texts.videoLines[note.text]}

@@ -453,8 +453,9 @@ export const EN: typeof ES = {
     wantsHelp: 'Nico wants to repair with you',
     askWhere: 'so where were you?',
     clue: 'Clue: the AI took its victim in the kitchen.',
-    topic: 'Who would burn the rice?',
-    similarTopic: 'Who would put salt in their coffee?',
+    // Invent both: a real pair would give away the topic of the group.
+    topic: 'Who would eat cold pizza?',
+    similarTopic: 'Who would have pizza for breakfast?',
     warning: "Your topic differs from the group's.",
     whyHer: 'why sofi?',
     noReason: 'uh... idk, just because lol',

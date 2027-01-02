@@ -455,8 +455,9 @@ export const ES = {
     wantsHelp: 'Nico quiere reparar contigo',
     askWhere: 'y tú dónde estabas?',
     clue: 'Pista: la IA tomó a su víctima en la cocina.',
-    topic: '¿Quién quemaría el arroz?',
-    similarTopic: '¿Quién le echaría sal al café?',
+    // Invent both: a real pair would give away the topic of the group.
+    topic: '¿Quién comería pizza fría?',
+    similarTopic: '¿Quién desayunaría pizza?',
     warning: 'Tu tema es distinto al del grupo.',
     whyHer: 'por qué a sofi?',
     noReason: 'eh... no sé, porque sí jaja',

@@ -35,7 +35,8 @@ export interface Note {
   readonly text: keyof Texts['videoLines'];
   readonly at: number;
   readonly y: number;
-  readonly tone: 'main' | 'impostor';
+  /** Say whether only the impostor gets it. */
+  readonly isOther?: boolean;
 }
 
 /** Describe the steps of a repair, or the repairs of the group. */
@@ -251,7 +252,7 @@ const REPAIRS: Video = {
         },
         HELPER,
       ],
-      notes: [{text: 'wantsHelp', at: 1500, y: 60, tone: 'main'}],
+      notes: [{text: 'wantsHelp', at: 1500, y: 60}],
     },
     {
       caption: 'stayStill',
@@ -319,7 +320,7 @@ const REPAIRS: Video = {
           {at: 1400, value: 6},
         ],
       },
-      notes: [{text: 'clue', at: 2200, y: 116, tone: 'main'}],
+      notes: [{text: 'clue', at: 2200, y: 116}],
     },
     {
       caption: 'sabotage',
@@ -355,7 +356,7 @@ const TOPIC: Video = {
         {color: 'orange', size: 56, x: 138},
         {color: 'pink', size: 56, x: 200, hopAt: 3600},
       ],
-      notes: [{text: 'topic', at: 300, y: 60, tone: 'main'}],
+      notes: [{text: 'topic', at: 300, y: 60}],
       frame: [
         {at: 0, value: 72},
         {at: 1900, value: 134},
@@ -384,8 +385,8 @@ const TOPIC: Video = {
         {color: 'orange', size: 72, x: 174, face: 'impostor', hopAt: 2100},
       ],
       notes: [
-        {text: 'topic', at: 300, y: 24, tone: 'main'},
-        {text: 'similarTopic', at: 1800, y: 118, tone: 'impostor'},
+        {text: 'topic', at: 300, y: 24},
+        {text: 'similarTopic', at: 1800, y: 118, isOther: true},
       ],
     },
     {
@@ -400,11 +401,11 @@ const TOPIC: Video = {
           turns: {at: 2400, face: 'human'},
         },
       ],
-      notes: [{text: 'warning', at: 300, y: 60, tone: 'impostor'}],
+      notes: [{text: 'warning', at: 300, y: 60, isOther: true}],
     },
     {
       caption: 'askWhy',
-      ...HALLWAY,
+      ...NIGHT,
       actors: [
         {color: 'yellow', size: 72, x: 24},
         {color: 'orange', size: 72, x: 174},
