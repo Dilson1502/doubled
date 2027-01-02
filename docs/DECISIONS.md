@@ -37,7 +37,7 @@
 | The fonts are packages, served by nginx | The page makes no external requests |
 | The videos are drawn by the page, with captions | The language can change in the middle of one |
 | Their voice is synthetic, recorded once and kept in the page | The owner asked for it. It sounds the same in every phone and spends no calls. [VOICES.md](VOICES.md) has the licenses |
-| The page computes the sounds and the music of the game, without recordings | The owner wants no problem with rights. There is nothing to license, download or credit |
+| The sounds and the music of the game are computed once from our own notes, and kept in the page | The owner chose this style, called Arcade, among four, and wants no problem with rights. [SOUNDS.md](SOUNDS.md) has their origin |
 | One mute button in the bar, and one volume in the help | They rule everything that goes out through `services/audio.ts`, and the voice of the videos too |
 | The screens only know the interface `Game` | The simulated match and the real one use the same screens |
 | The server moves the phases, so those buttons only show the time left | Nobody can end the meeting of the others |
@@ -72,7 +72,7 @@ of the player.
 |---|---|---|
 | From the first touch until the match starts | Calm music, and each touch | That phone |
 | Waiting room | Somebody comes, goes or is ready | Every phone |
-| Map, topic, meeting and votes | Music that the code invents from the clock of the server, with more notes as the repairs and the rounds advance, and a beep in the last 5 seconds | Every phone, together |
+| Map, topic, meeting and votes | Calm music in the map and tense music in the rest, at the place that the clock of the server says, and a tap of wood in each of the last 5 seconds | Every phone, together |
 | Start of a round, the topic, the answers or a vote | A signal for each | Every phone |
 | Repair or sabotage | A signal for each | Every phone |
 | Message in a meeting | The same note, whoever writes | Every phone, with the author |

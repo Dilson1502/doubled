@@ -5,8 +5,8 @@
  */
 
 import type {Phase} from '../protocol.ts';
-import type {Cue} from './cues.ts';
 import type {MatchState} from './game.ts';
+import type {Cue} from './recordings.ts';
 
 /** Hold what every player of a match knows, and nothing else. */
 export interface PublicMatch {

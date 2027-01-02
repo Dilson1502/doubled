@@ -95,6 +95,15 @@ services:
       - /repo/frontend/node_modules
       - checks-cache:/tmp/mypy
 
+  # Record the sounds of the game, without the internet. Only runs on request:
+  # docker compose run --rm --build sounds
+  sounds:
+    profiles: [sounds]
+    build: ./scripts/sounds
+    network_mode: none
+    volumes:
+      - .:/repo
+
   # Record the voice of the videos, without the internet. Only runs on request:
   # docker compose run --rm --build narration
   narration:
