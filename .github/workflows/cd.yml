@@ -1,9 +1,5 @@
 # Deploy to production when a tag such as v1.2.0 is pushed. Only the parts that
 # changed since the last deployed release: migrations, backend, page.
-#
-# Read the values from the repository: its plan of GitHub has no environments
-# while it is private. To move them to one, create it as "prod" with the same
-# names and add "environment: prod" to the jobs validate and deploy.
 name: CD
 
 on:
@@ -25,8 +21,9 @@ defaults:
 
 jobs:
   validate:
-    name: Validate the tag and the values
+    name: Validate the tag and the prod environment
     runs-on: ubuntu-latest
+    environment: prod
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
@@ -63,7 +60,7 @@ jobs:
             LLM_BASE_URL LLM_MODEL LLM_MAX_PER_MINUTE LLM_MAX_PER_DAY \
             LLM_MAX_PER_AI LLM_ALLOWS_TRAINING; do
             if [ -z "${!name}" ] || [ "${!name}" = replace-me ]; then
-              echo "::error::Fill in $name in Settings > Secrets and variables > Actions."
+              echo "::error::Fill in $name in Settings > Environments > prod."
               missing=1
             fi
           done
@@ -77,6 +74,7 @@ jobs:
     name: Deploy what changed
     needs: ci
     runs-on: ubuntu-latest
+    environment: prod
     timeout-minutes: 30
     env:
       RAILWAY_CLI: "@railway/cli@5.91.2"
