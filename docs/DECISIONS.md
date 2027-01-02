@@ -42,7 +42,7 @@
 | The screens only know the interface `Game` | The simulated match and the real one use the same screens |
 | The server moves the phases, so those buttons only show the time left | Nobody can end the meeting of the others |
 | Other ports than `groot` | Both can run at the same time |
-| The secrets of the release belong to the repository, not to an environment | The plan of GitHub has no environments for private repositories |
+| The secrets of the release belong to the environment `prod` of GitHub | Only the jobs that deploy can read them, as in `groot` |
 | Each release copies the settings of the model from GitHub to Railway | The owner fills them in at one place |
 
 ## How a replacement stays hidden

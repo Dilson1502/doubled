@@ -193,8 +193,8 @@ the rest, and "Re-run failed jobs" tries again. To go back, revert the commit in
    If the backend service has another name, `BACKEND_URL` uses the private
    domain that its Networking settings show. Generate a public domain only for
    `frontend`. Keep one replica of `backend`: the rooms live in its memory.
-4. In GitHub, fill in Settings > Secrets and variables > Actions. The workflow
-   refuses to deploy while one is missing or says `replace-me`:
+4. In GitHub, fill in the environment `prod` (Settings > Environments). The
+   workflow refuses to deploy while one is missing or says `replace-me`:
 
    | Kind | Name | Value |
    |---|---|---|
