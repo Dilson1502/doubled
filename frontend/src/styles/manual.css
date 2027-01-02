@@ -30,7 +30,7 @@
 
 /* Fill the same height with the picture of every page. */
 .picture > div {
-  height: 240px;
+  height: 226px;
 }
 
 .picture-floor {
@@ -84,7 +84,7 @@
   padding: 16px 2px 14px;
   border-top: 8px solid var(--main);
   background: var(--background-deep);
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .picture-phases > .is-map {

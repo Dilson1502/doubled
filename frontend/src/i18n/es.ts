@@ -147,8 +147,7 @@ export const ES = {
   aiDoes: 'Ocupa el lugar de otro y escribe como él.',
   crewDoes: 'Repara, conversa y vota.',
   topicWarning: (n: number, total: number): string =>
-    `En ${n} de las ${total} rondas, el tema del impostor es distinto al del ` +
-    'grupo.',
+    `En ${n} de ${total} rondas, el impostor recibe otro tema.`,
 
   // Walk on the map.
   round: (n: number, total: number): string => `RONDA ${n}/${total}`,
@@ -211,7 +210,6 @@ export const ES = {
   answersTogether: 'Las respuestas salen todas a la vez.',
   whoNamedWhom: 'Quién nombró a quién',
   askWhy: '¿Por qué?',
-  noAnswer: 'Sin respuesta',
   named: 'nombró a',
   topicOfCharacter: 'Tema de tu personaje',
   aiNamed: (name: string): string => `La IA nombró a ${name} por ti`,
@@ -337,12 +335,12 @@ export const ES = {
     topic: {
       title: 'El tema',
       points: [
-        'Hay 20 segundos para responder. Las respuestas salen todas a la vez.',
-        'Al impostor le toca un tema parecido, pero distinto, en 3 de 5 ' +
-          'rondas, o en 2 de 3. Nadie sabe en cuáles.',
-        'La reunión no muestra el tema. El chat devuelve los mensajes que lo ' +
-          'copian: no lo digan en voz alta.',
-        'La IA responde como si fuera tu amigo, pero no tiene sus recuerdos.',
+        'Todos responden en 20 segundos. Las respuestas salen a la vez.',
+        'En 3 de 5 rondas, o en 2 de 3, el impostor recibe un tema ' +
+          'parecido, pero distinto.',
+        'La reunión no muestra el tema, y el chat devuelve los mensajes ' +
+          'que lo copian. No lo digan en voz alta.',
+        'La IA responde como tu amigo, pero sin sus recuerdos.',
       ],
     },
     map: {
@@ -350,10 +348,9 @@ export const ES = {
       points: [
         'Toca una baldosa y tu personaje camina hasta allí.',
         'Solo ves a quien está en tu misma sala.',
-        'Reparan dos en la misma sala, 5 segundos sin moverse. Si quedan 4 o ' +
-          'menos, también sirve uno solo en 10 segundos.',
-        'Con 6 reparaciones, o 4 en partidas de 3 rondas, el grupo recibe ' +
-          'una pista.',
+        'Reparan dos en la misma sala, 5 segundos sin moverse. Si quedan ' +
+          '4 o menos, basta uno en 10.',
+        'Con 6 reparaciones, o 4 si son 3 rondas, el grupo recibe una pista.',
         'Quedarte a solas es peligroso. Ahí atacan los dos enemigos.',
       ],
     },
@@ -373,12 +370,10 @@ export const ES = {
       points: [
         'Tienes una acción por ronda: sabotear o eliminar.',
         'Sabotear quita 1 reparación y todos saben en qué sala fue.',
-        'Eliminar solo sirve a solas con alguien, desde la ronda 2, y nunca ' +
-          'durante una reparación.',
-        'Cuando tu tema es distinto, se te avisa. Deduce el del grupo por ' +
-          'lo que dicen.',
-        'La IA no es tu aliada. Si intentas eliminarla, fallas y gastas la ' +
-          'acción.',
+        'Eliminar sirve a solas con alguien, desde la ronda 2, pero no ' +
+          'mientras reparan.',
+        'El juego te avisa si tu tema es distinto. Deduce el del grupo.',
+        'La IA no es tu aliada. Si intentas eliminarla, gastas la acción.',
       ],
     },
     out: {

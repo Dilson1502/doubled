@@ -147,8 +147,7 @@ export const EN: typeof ES = {
   aiDoes: "Takes a player's place and writes like them.",
   crewDoes: 'Repairs, chats and votes.',
   topicWarning: (n, total) =>
-    `In ${n} of the ${total} rounds, the impostor's topic differs from the ` +
-    "group's.",
+    `In ${n} of ${total} rounds, the impostor gets another topic.`,
 
   // Walk on the map.
   round: (n, total) => `ROUND ${n}/${total}`,
@@ -206,7 +205,6 @@ export const EN: typeof ES = {
   answersTogether: 'All answers appear at the same time.',
   whoNamedWhom: 'Who named whom',
   askWhy: 'Ask why.',
-  noAnswer: 'No answer',
   named: 'named',
   topicOfCharacter: "Your character's topic",
   aiNamed: (name) => `The AI named ${name} for you`,
@@ -331,13 +329,12 @@ export const EN: typeof ES = {
     topic: {
       title: 'The topic',
       points: [
-        'You have 20 seconds to answer. All answers appear at the same time.',
-        'The impostor gets a similar but different topic in 3 of 5 rounds, ' +
-          'or in 2 of 3. Nobody knows which ones.',
-        'The meeting does not show the topic. The chat returns messages that ' +
-          "copy it, so don't say it out loud either.",
-        'The AI answers as if it were your friend, but it has none of their ' +
-          'memories.',
+        'Everyone answers in 20 seconds. The answers appear together.',
+        'In 3 of 5 rounds, or 2 of 3, the impostor gets a similar but ' +
+          'different topic.',
+        'The meeting hides the topic, and the chat returns messages that ' +
+          "copy it. Don't say it out loud.",
+        'The AI answers like your friend, without their memories.',
       ],
     },
     map: {
@@ -345,9 +342,9 @@ export const EN: typeof ES = {
       points: [
         'Tap a tile and your character walks there.',
         'You only see people in the same room as you.',
-        'Two people in the same room repair it, 5 seconds without moving. ' +
-          'With 4 or fewer left, one can also do it alone in 10 seconds.',
-        'At 6 repairs, or 4 in 3-round games, the group gets a clue.',
+        'Two people repair a room, 5 seconds without moving. With 4 or ' +
+          'fewer left, one can do it in 10.',
+        'At 6 repairs, or 4 in short games, the group gets a clue.',
         'Being alone is dangerous. That is when both enemies strike.',
       ],
     },
@@ -367,13 +364,12 @@ export const EN: typeof ES = {
       title: 'If you are the impostor',
       points: [
         'You get one action per round: sabotage or eliminate.',
-        'Sabotage undoes 1 repair and everyone learns which room it was.',
-        'Eliminating only works alone with someone, from round 2, and never ' +
+        'Sabotage undoes 1 repair and everyone learns the room.',
+        'Eliminate works alone with someone, from round 2, but not ' +
           'during a repair.',
-        'You are told when your topic is different. Work out the one of the ' +
-          'group from what they say.',
-        'The AI is not your ally. Try to eliminate it and you fail and waste ' +
-          'your action.',
+        'The game tells you if your topic is different. Work out theirs.',
+        'The AI is not your ally. Try to eliminate it and you waste your ' +
+          'action.',
       ],
     },
     out: {
