@@ -51,6 +51,10 @@ export interface GameState {
   readonly lobby: LobbyView | null;
   readonly match: MatchState | null;
   readonly problem: Problem | null;
+  /** Hold when the room closes, by the clock of the browser, if it is quiet. */
+  readonly closesAtMs: number | null;
+  /** Say whether the last room closed because nobody did anything. */
+  readonly wasClosed: boolean;
 }
 
 /** Ask for changes and tell when something changes. */
@@ -83,4 +87,6 @@ export const EMPTY_STATE: GameState = {
   lobby: null,
   match: null,
   problem: null,
+  closesAtMs: null,
+  wasClosed: false,
 };

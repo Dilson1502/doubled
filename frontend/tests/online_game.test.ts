@@ -13,6 +13,7 @@ const HEADER = {v: 1, gen: 1, n: 1} as const;
 const LOBBY: LobbyView = createLobby();
 const NO_SEAT = 4001;
 const ELSEWHERE = 4002;
+const QUIET = 4003;
 const RESTART = 1012;
 
 /** Pretend to be the WebSocket of the browser. */
@@ -328,4 +329,35 @@ test('a new action forgets the rejection of the last one', async () => {
   expect(game.getState().match?.rejection?.code).toBe('too_fast');
   game.act({type: 'repair'});
   expect(game.getState().match?.rejection).toBeNull();
+});
+
+test('a quiet room warns, and the notice goes away', async () => {
+  const game = await openRoom();
+  getSocket().bring({...HEADER, type: 'closing', left_ms: 120_000});
+  expect(game.getState().closesAtMs).toBe(Date.now() + 120_000);
+  game.act({type: 'stay'});
+  expect(getSocket().sent.at(-1)).toContain('"type":"stay"');
+  getSocket().bring({...HEADER, type: 'closing', left_ms: null});
+  expect(game.getState().closesAtMs).toBeNull();
+  // Wait for the server to say it again after coming back.
+  getSocket().bring({...HEADER, type: 'closing', left_ms: 60_000});
+  getSocket().drop(RESTART);
+  expect(game.getState().closesAtMs).toBeNull();
+});
+
+test('a room that closed alone says why and stays closed', async () => {
+  const game = await play();
+  getSocket().bring({...HEADER, type: 'closing', left_ms: 1000});
+  getSocket().drop(QUIET);
+  vi.advanceTimersByTime(10_000);
+  expect(FakeSocket.all).toHaveLength(1);
+  expect(game.getState()).toMatchObject({
+    lobby: null,
+    match: null,
+    problem: null,
+    closesAtMs: null,
+    wasClosed: true,
+  });
+  game.dismissProblem();
+  expect(game.getState().wasClosed).toBe(false);
 });

@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import AsyncIterator
 import contextlib
+import datetime
 
 import fastapi
 
@@ -55,6 +56,18 @@ async def _run(app: fastapi.FastAPI) -> AsyncIterator[None]:
         await pool.close()
 
 
+def _get_quiet_life(app_settings: settings.Settings) -> datetime.timedelta:
+    """Get the time that a room stays open if nobody does anything.
+
+    Args:
+        app_settings: Settings of the backend.
+
+    Returns:
+        The time.
+    """
+    return datetime.timedelta(minutes=app_settings.room_quiet_minutes)
+
+
 def _add_live_rooms(
     app: fastapi.FastAPI, app_settings: settings.Settings
 ) -> None:
@@ -81,6 +94,7 @@ def _add_live_rooms(
             lobby=app.state.lobby,
             keeper=quota.QuotaKeeper(ledger, provider, llm),
             ai_settings=game.AiSettings(app.state.gate, llm.max_per_ai),
+            quiet_life=_get_quiet_life(app_settings),
         )
     )
 
@@ -99,7 +113,9 @@ def create_app(app_settings: settings.Settings) -> fastapi.FastAPI:
     app.state.settings = app_settings
     app.state.pool = pool
     app.state.sessions = session_repository.SessionRepository(pool)
-    app.state.rooms = room_repository.RoomRepository(pool)
+    app.state.rooms = room_repository.RoomRepository(
+        pool, _get_quiet_life(app_settings)
+    )
     app.state.lobby = lobby.Lobby(
         app.state.sessions, app.state.rooms, app_settings.max_ais_per_room
     )

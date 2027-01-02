@@ -165,6 +165,16 @@ class Heartbeat(_Action):
     type: Literal["heartbeat"] = "heartbeat"
 
 
+class Stay(_Action):
+    """Keep a quiet room open, after the notice that it is going to close.
+
+    Attributes:
+        type: Fixed value.
+    """
+
+    type: Literal["stay"] = "stay"
+
+
 type ClientAction = Annotated[
     Move
     | Talk
@@ -176,6 +186,7 @@ type ClientAction = Annotated[
     | Vote
     | Predict
     | SetLanguage
-    | Heartbeat,
+    | Heartbeat
+    | Stay,
     pydantic.Field(discriminator="type"),
 ]

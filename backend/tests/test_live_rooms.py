@@ -9,12 +9,15 @@ from tests import room_tools
 
 from src.config import rules
 from src.io.schemas import events
+from src.io.schemas import views
 from src.services.lobby import problems
 from src.services.rooms import connection as connections
 from src.services.rooms import live_room
 from src.services.rooms import replacement
 
 pytestmark = pytest.mark.anyio
+
+_SHORT_LIFE = datetime.timedelta(seconds=2)
 
 
 @pytest.fixture(name="tables")
@@ -381,3 +384,125 @@ async def test_a_browser_that_does_not_read_is_cut() -> None:
         while True:
             await connection.take()
     assert caught.value.code == connections.TRY_LATER
+
+
+def _shorten_notice(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Warn one second before a room closes.
+
+    Args:
+        monkeypatch: Changes the constants.
+    """
+    monkeypatch.setattr(rules, "CLOSING_NOTICE_S", 1)
+
+
+def _list_notices(phone: room_tools.Phone) -> list[bool]:
+    """List the notices that a player received.
+
+    Args:
+        phone: Player.
+
+    Returns:
+        Whether each one says that the room is going to close.
+    """
+    found = phone.list_all(events.ClosingChanged)
+    return [event.left_ms is not None for event in found]
+
+
+async def test_a_quiet_waiting_room_warns_and_closes(
+    tables: room_tools.Tables, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _shorten_notice(monkeypatch)
+    process = room_tools.Process(tables, _SHORT_LIFE)
+    phones = (await room_tools.fill_room(process, 4, 0))[:2]
+    for phone in phones:
+        await phone.connect(process)
+
+    async def send_alone() -> None:
+        """Send what a browser sends without anybody touching it."""
+        while True:
+            await phones[0].send("heartbeat")
+            await phones[0].send("set_language", language="en")
+            await asyncio.sleep(0.1)
+
+    beating = asyncio.create_task(send_alone())
+    await room_tools.wait_until(
+        lambda: all(_list_notices(p) == [True] for p in phones)
+    )
+    left_ms = phones[1].list_all(events.ClosingChanged)[0].left_ms
+    assert left_ms and 0 < left_ms <= 1000
+    await room_tools.wait_until(
+        lambda: all(p.code == connections.CLOSED_QUIET for p in phones)
+    )
+    beating.cancel()
+    assert not tables.rows
+
+
+async def test_an_answer_to_the_notice_keeps_the_room(
+    tables: room_tools.Tables, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _shorten_notice(monkeypatch)
+    process = room_tools.Process(tables, _SHORT_LIFE)
+    host, guest = (await room_tools.fill_room(process, 4, 0))[:2]
+    await host.connect(process)
+    await room_tools.wait_until(lambda: _list_notices(host) == [True])
+    # Warn whoever comes now too, and do not count that they came back.
+    await guest.connect(process)
+    await room_tools.wait_until(lambda: _list_notices(guest) == [True])
+    assert isinstance(guest.events[0], events.LobbyChanged)
+    await guest.send("stay")
+    await room_tools.wait_until(lambda: _list_notices(host) == [True, False])
+    assert not host.list_all(events.ActionRejected)
+    # Do the same when somebody changes the room over HTTP.
+    await room_tools.wait_until(lambda: len(_list_notices(host)) == 3)
+    await process.lobby.change_options(
+        host.cookie, views.RoomOptions(lives=2, ais=0)
+    )
+    await room_tools.wait_until(
+        lambda: _list_notices(host) == [True, False, True, False]
+    )
+    assert host.code is None
+    await process.hub.close()
+
+
+async def test_a_quiet_match_closes_and_an_action_keeps_it(
+    tables: room_tools.Tables, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _shorten_notice(monkeypatch)
+    process = room_tools.Process(tables, _SHORT_LIFE)
+    phones = await room_tools.start_match(process, 5, 1)
+    assert process.ledger.reserved
+    await room_tools.wait_until(
+        lambda: all(_list_notices(p) == [True] for p in phones)
+    )
+    await phones[0].send("talk", text="hola")
+    await room_tools.wait_until(
+        lambda: all(_list_notices(p) == [True, False] for p in phones)
+    )
+    # Keep the time that was left when another process takes the match.
+    await process.hub.close()
+    successor = room_tools.Process(tables, _SHORT_LIFE)
+    await asyncio.gather(*(p.connect(successor) for p in phones))
+    await room_tools.wait_until(
+        lambda: all(_list_notices(p) == [True] for p in phones)
+    )
+    await room_tools.wait_until(
+        lambda: all(p.code == connections.CLOSED_QUIET for p in phones)
+    )
+    assert not tables.rows
+    assert not successor.ledger.reserved
+
+
+async def test_an_ai_keeps_a_match_open_like_a_person(
+    tables: room_tools.Tables, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _set_durations(monkeypatch, map_s=1, meeting_s=60)
+    monkeypatch.setattr(rules, "CLOSING_NOTICE_S", 4)
+    monkeypatch.setattr(rules, "TOPIC_S", 20)
+    monkeypatch.setattr(replacement, "_TOPIC_THINKING_S", (2.0, 2.1))
+    process = room_tools.Process(tables, datetime.timedelta(seconds=5))
+    phones = await room_tools.start_match(process, 4, 1)
+    # Do nothing else: only the answer of the AI can end the notice.
+    await room_tools.wait_until(
+        lambda: all(_list_notices(p)[:2] == [True, False] for p in phones)
+    )
+    await process.hub.close()

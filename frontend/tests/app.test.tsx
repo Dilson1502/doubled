@@ -381,3 +381,25 @@ test('the end shows the topic of each round', () => {
   screen.getByText(ES.roundNumber(1));
   screen.getByText(ES.namedNobody);
 });
+
+test.each(['closing', 'closing_map'] as const)(
+  'one button ends the notice of a quiet room in %s',
+  (name) => {
+    vi.useFakeTimers({toFake: ['Date'], now: 0});
+    const game = openScene(name);
+    screen.getByText('2:00');
+    // Keep the notice over the help too.
+    press(ES.openHelp);
+    press(ES.stay);
+    expect(game.act).toHaveBeenCalledWith({type: 'stay'});
+    expect(screen.queryByText(ES.roomIsQuiet)).toBeNull();
+  },
+);
+
+test('the first screen explains that the room closed', () => {
+  openScene('closed');
+  screen.getByText(ES.roomClosed);
+  press(ES.createRoom);
+  press(ES.back);
+  expect(screen.queryByText(ES.roomClosed)).toBeNull();
+});

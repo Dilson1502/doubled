@@ -218,7 +218,7 @@ export class SimulatedGame implements Game {
   readonly reconnect: Game['reconnect'] = () => this.change({link: 'open'});
 
   readonly dismissProblem: Game['dismissProblem'] = () =>
-    this.change({problem: null});
+    this.change({problem: null, wasClosed: false});
 
   readonly closeMatch: Game['closeMatch'] = () => {
     this.stopTimers();
@@ -226,6 +226,7 @@ export class SimulatedGame implements Game {
   };
 
   readonly act: Game['act'] = (action) => {
+    if (action.type === 'stay') this.emit({type: 'closing', left_ms: null});
     const view = this.getView();
     if (!view) return;
     switch (action.type) {

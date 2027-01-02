@@ -17,6 +17,7 @@ const WITHOUT_ROOM = {
   lobby: null,
   match: null,
   inviteToken: null,
+  closesAtMs: null,
 } as const;
 
 /** Ask the server and keep what it answers. */
@@ -44,7 +45,8 @@ export class OnlineGame implements Game {
         const state = applyEvent(this.state, event, Date.now());
         this.change({...state, link: 'open'});
       },
-      onLost: () => this.change({link: 'lost'}),
+      // Forget the notice: the server repeats it if it is still true.
+      onLost: () => this.change({link: 'lost', closesAtMs: null}),
       onEnded: (ending) => this.end(ending),
     });
   }
@@ -130,7 +132,7 @@ export class OnlineGame implements Game {
   readonly reconnect: Game['reconnect'] = () => this.connection.open();
 
   readonly dismissProblem: Game['dismissProblem'] = () =>
-    this.change({problem: null});
+    this.change({problem: null, wasClosed: false});
 
   readonly act: Game['act'] = (action: ActionBody) => {
     if (action.type === 'set_language') this.language = action.language;
@@ -177,7 +179,7 @@ export class OnlineGame implements Game {
    * @param inviteToken Token of the link, if the server gave it.
    */
   private enter(lobby: LobbyView, inviteToken: string | null = null): void {
-    this.change({lobby, inviteToken, problem: null});
+    this.change({lobby, inviteToken, problem: null, wasClosed: false});
     this.connection.open();
   }
 
@@ -196,7 +198,11 @@ export class OnlineGame implements Game {
    */
   private end(ending: Ending): void {
     if (ending === 'elsewhere') {
-      this.change({link: 'elsewhere'});
+      this.change({link: 'elsewhere', closesAtMs: null});
+      return;
+    }
+    if (ending === 'quiet') {
+      this.change({...WITHOUT_ROOM, problem: null, wasClosed: true});
       return;
     }
     const problem = {code: 'no_session', quota: null} as const;

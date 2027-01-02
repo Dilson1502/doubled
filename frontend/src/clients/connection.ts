@@ -10,7 +10,7 @@ type WithoutHeader<T> = T extends unknown ? Omit<T, 'v' | 'id'> : never;
 export type ActionBody = WithoutHeader<ClientAction>;
 
 /** Say why the connection does not come back alone. */
-export type Ending = 'no_seat' | 'elsewhere';
+export type Ending = 'no_seat' | 'elsewhere' | 'quiet';
 
 /** Announce what happens in the connection. */
 export interface Listener {
@@ -30,6 +30,7 @@ const LAST_RETRY_MS = 5000;
 const ENDINGS: Readonly<Record<number, Ending>> = {
   4001: 'no_seat',
   4002: 'elsewhere',
+  4003: 'quiet',
 };
 
 /** Hold one connection with the server, across its interruptions. */

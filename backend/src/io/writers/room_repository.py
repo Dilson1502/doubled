@@ -9,11 +9,9 @@ import uuid
 from psycopg import errors
 from psycopg.types import json
 
+from src.io import postgres
 from src.io.readers import room_reader
 from src.io.schemas import sessions
-
-# Delete a room after this time, even if nobody closed it.
-ROOM_LIFE: Final = datetime.timedelta(hours=6)
 
 _CREATE: Final = """
     INSERT INTO live.rooms
@@ -38,7 +36,8 @@ _RENEW: Final = """
     WHERE id = %s AND owner = %s AND epoch = %s
 """
 _SAVE_STATE: Final = """
-    UPDATE live.rooms SET state = %s, status = 'playing', code = NULL
+    UPDATE live.rooms
+    SET state = %s, status = 'playing', code = NULL, expires_at = now() + %s
     WHERE id = %s AND owner = %s AND epoch = %s
 """
 _RELEASE: Final = """
@@ -52,10 +51,15 @@ _OPEN_AGAIN: Final = """
         lease_until = NULL, expires_at = now() + %s
     WHERE id = %s AND owner = %s AND epoch = %s
 """
+_EXTEND_LIFE: Final = """
+    UPDATE live.rooms SET expires_at = now() + %s
+    WHERE id = %s AND expires_at > now()
+"""
 _DELETE: Final = "DELETE FROM live.rooms WHERE id = %s"
-_DELETE_EXPIRED_ROOMS: Final = (
-    "DELETE FROM live.rooms WHERE expires_at <= now()"
-)
+# Let the process that attends a room close it first, and tell its players.
+_DELETE_EXPIRED_ROOMS: Final = """
+    DELETE FROM live.rooms WHERE expires_at <= now() - interval '1 minute'
+"""
 _DELETE_EXPIRED_GUESTS: Final = (
     "DELETE FROM live.guests WHERE expires_at <= now()"
 )
@@ -63,6 +67,16 @@ _DELETE_EXPIRED_GUESTS: Final = (
 
 class RoomRepository(room_reader.RoomReader):
     """Keep the rooms in Postgres. See `interfaces.RoomRepository`."""
+
+    def __init__(self, pool: postgres.Pool, life: datetime.timedelta) -> None:
+        """Keep the connections.
+
+        Args:
+            pool: Connections to Postgres.
+            life: Time that a room stays open if nobody does anything.
+        """
+        super().__init__(pool)
+        self._life = life
 
     async def create(self, room: sessions.Room) -> None:
         """Save a new room.
@@ -81,7 +95,7 @@ class RoomRepository(room_reader.RoomReader):
             room.lives,
             room.ais,
             room.status,
-            ROOM_LIFE,
+            self._life,
         )
         try:
             await self._write(_CREATE, values)
@@ -144,18 +158,28 @@ class RoomRepository(room_reader.RoomReader):
         return await self._write(_RENEW, values) > 0
 
     async def save_state(
-        self, lease: sessions.Lease, state: dict[str, Any]
+        self,
+        lease: sessions.Lease,
+        state: dict[str, Any],
+        life_left: datetime.timedelta,
     ) -> bool:
         """Save the match. The first time, the room stops waiting for players.
 
         Args:
             lease: Current permission.
             state: State, ready for JSON.
+            life_left: Time that the room stays open if nobody does anything.
 
         Returns:
             Whether it was saved.
         """
-        values = (json.Jsonb(state), lease.room_id, lease.owner, lease.epoch)
+        values = (
+            json.Jsonb(state),
+            life_left,
+            lease.room_id,
+            lease.owner,
+            lease.epoch,
+        )
         return await self._write(_SAVE_STATE, values) > 0
 
     async def release(self, lease: sessions.Lease) -> None:
@@ -179,11 +203,19 @@ class RoomRepository(room_reader.RoomReader):
         Raises:
             CodeTakenError: If another room has the same code.
         """
-        values = (code, ROOM_LIFE, lease.room_id, lease.owner, lease.epoch)
+        values = (code, self._life, lease.room_id, lease.owner, lease.epoch)
         try:
             return await self._write(_OPEN_AGAIN, values) > 0
         except errors.UniqueViolation:
             raise sessions.CodeTakenError from None
+
+    async def extend_life(self, room_id: uuid.UUID) -> None:
+        """Count the quiet time of a room again, from now.
+
+        Args:
+            room_id: Room.
+        """
+        await self._write(_EXTEND_LIFE, (self._life, room_id))
 
     async def delete(self, room_id: uuid.UUID) -> None:
         """Delete a room with its seats and interviews.

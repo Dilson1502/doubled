@@ -266,7 +266,10 @@ class RoomRepository(Protocol):
         ...
 
     async def save_state(
-        self, lease: sessions.Lease, state: dict[str, Any]
+        self,
+        lease: sessions.Lease,
+        state: dict[str, Any],
+        life_left: datetime.timedelta,
     ) -> bool:
         """Save the match.
 
@@ -275,6 +278,7 @@ class RoomRepository(Protocol):
         Args:
             lease: Current permission.
             state: State, ready for JSON.
+            life_left: Time that the room stays open if nobody does anything.
 
         Returns:
             Whether it was saved. When it was not, another process has the room
@@ -305,6 +309,27 @@ class RoomRepository(Protocol):
 
         Raises:
             CodeTakenError: If another room has the same code.
+        """
+        ...
+
+    async def find_life_left(
+        self, room_id: uuid.UUID
+    ) -> datetime.timedelta | None:
+        """Find how long a room stays open if nobody does anything.
+
+        Args:
+            room_id: Room.
+
+        Returns:
+            The time, or nothing when the room does not exist anymore.
+        """
+        ...
+
+    async def extend_life(self, room_id: uuid.UUID) -> None:
+        """Count the quiet time of a room again, from now.
+
+        Args:
+            room_id: Room.
         """
         ...
 

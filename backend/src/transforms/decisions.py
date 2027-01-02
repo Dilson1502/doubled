@@ -529,7 +529,9 @@ def apply_action(
     Raises:
         RejectedError: If the rules do not allow it.
     """
-    if isinstance(action, actions.SetLanguage | actions.Heartbeat):
+    if isinstance(
+        action, actions.SetLanguage | actions.Heartbeat | actions.Stay
+    ):
         return match
     if isinstance(action, actions.Predict):
         _check_prediction(match, participant, action.accused)

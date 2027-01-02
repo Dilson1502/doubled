@@ -304,6 +304,10 @@ export function applyEvent(
   if (event.type === 'view') {
     return {...state, match: openMatch(event.view, receivedAt, state.match)};
   }
+  if (event.type === 'closing') {
+    const {left_ms: left} = event;
+    return {...state, closesAtMs: left === null ? null : receivedAt + left};
+  }
   if (!state.match) return state;
   return {...state, match: applyToMatch(state.match, event)};
 }

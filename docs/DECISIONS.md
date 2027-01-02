@@ -14,6 +14,8 @@
 | The match is saved before telling a phase, a replacement, an elimination or a result | What somebody has seen never changes after a restart. The rest is copied every 2 seconds, so a restart can lose that much walking or chat |
 | Without Postgres, the match waits at the next of those facts, for 5 minutes at most | Going on could tell something that a restart would undo |
 | After a restart, the match continues where it stood | Nobody loses time of a phase because of a deployment |
+| A room closes when nobody does anything for `ROOM_QUIET_MINUTES`, 15 by default | An open page keeps its WebSocket alive for ever, and the server would pay for it. The heartbeat, the language and coming back do not count, because the page sends them alone |
+| The end of a quiet room is `expires_at` in `live.rooms` | It survives a lost connection and a restart, and the same cleaning deletes the rooms that nobody attends. Each live room uses its own clock, so there is no other task that looks at all of them |
 | A saved match of another version that cannot be read closes its room | The state only lives for minutes, so it has no migrations |
 | The first message of each connection is whole | Repeating what was missed would need a history of each player |
 | The health check does not ask Postgres | A failure of the database must not end the games in memory |
@@ -58,6 +60,8 @@
   somebody at random. Nobody sees when anybody answers.
 - It helps whoever asks for a repair after a moment, and not always. Asking for
   help looks the same for a person and for an AI.
+- What it does keeps a room open like what a person does. Otherwise, the notice
+  that a quiet room is going to close would tell that only an AI is moving.
 - After a restart, the AI keeps its persona and its calls, but forgets whom it
   had seen before.
 
@@ -139,6 +143,8 @@ them like this, and each one is easy to change:
 - A rematch goes back to the waiting room, with the same seats, link and
   interviews, and a new code. The host asks for it, or anybody if the host is
   not connected.
-- A room is deleted 10 minutes after its match ends.
+- A room closes after 15 minutes without anybody doing anything, also after the
+  end of a match. Everybody reads a notice 2 minutes before, and any of them can
+  keep it open. Leaving the room does not count.
 
 The durations and the lives come from estimates, not from real matches.

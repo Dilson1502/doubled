@@ -7,6 +7,7 @@ import {useEffect, useState, useSyncExternalStore} from 'react';
 import type {ReactElement} from 'react';
 
 import {HelpContext} from './components/bar.tsx';
+import {ClosingNotice} from './components/closing_notice.tsx';
 import {useSounds} from './components/use_sounds.ts';
 import {useLanguage} from './i18n/index.ts';
 import {Manual, Videos} from './manual/index.tsx';
@@ -60,17 +61,19 @@ function Entrance({
   readonly onManual: () => void;
 }): ReactElement {
   const {language} = useLanguage();
-  const {isSimulated, problem} = game.getState();
+  const {isSimulated, problem, wasClosed} = game.getState();
   const goHome = () => {
     game.dismissProblem();
     onStep(HOME);
   };
   // Go home from any step when the room closes.
-  if (step.name === 'home' || problem?.code === 'no_session') {
+  const hasLostRoom = wasClosed || problem?.code === 'no_session';
+  if (step.name === 'home' || hasLostRoom) {
     return (
       <Home
         isSimulated={isSimulated}
         problem={problem}
+        wasClosed={wasClosed}
         onCreate={() => {
           game.dismissProblem();
           onStep({name: 'setup'});
@@ -178,7 +181,7 @@ export function App({
   const [step, setStep] = useState(firstStep);
   // Stack them, so that closing the manual goes back to the help.
   const [overlays, setOverlays] = useState<ReadonlyArray<Overlay>>([]);
-  const {link, lobby, match, station} = state;
+  const {closesAtMs, link, lobby, match, station} = state;
   const isConnected = link === 'open';
   const hasSeat = lobby !== null || match !== null;
   const overlay = overlays.at(-1);
@@ -257,6 +260,12 @@ export function App({
       {isConnected && overlay === 'videos' && <Videos onClose={close} />}
       {isConnected && overlay === 'privacy' && (
         <Privacy provider={provider} onClose={close} />
+      )}
+      {isConnected && closesAtMs !== null && (
+        <ClosingNotice
+          closesAt={closesAtMs}
+          onStay={() => game.act({type: 'stay'})}
+        />
       )}
     </HelpContext>
   );

@@ -392,6 +392,8 @@ export const EN: typeof ES = {
           'find.',
         'Share the link or the code. Nobody has to sign up.',
         'Each player picks a language and can change it anytime.',
+        'If nobody does anything for a while, the room closes. It warns 2 ' +
+          'minutes before, and one tap keeps it open.',
       ],
     },
   },
@@ -490,6 +492,12 @@ export const EN: typeof ES = {
   elsewhereTitle: 'OPEN SOMEWHERE ELSE',
   elsewhere: 'You opened the game in another tab or on another device.',
   playHere: 'PLAY HERE',
+
+  // Close a room that nobody uses.
+  roomCloses: 'The room will close in',
+  roomIsQuiet: 'Nobody has done anything for a while.',
+  stay: 'STAY HERE',
+  roomClosed: 'The room closed because nobody did anything for a while.',
 
   // Explain the codes of the server.
   problems: {

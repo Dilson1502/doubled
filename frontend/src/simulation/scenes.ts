@@ -328,6 +328,9 @@ function showQuota(reason: 'day' | 'pace', waitMs: number): Partial<GameState> {
   };
 }
 
+/** Copy the notice of backend/src/config/rules.py. */
+const CLOSING_NOTICE_MS = 120_000;
+
 /** Create the state of each screen. An empty one opens the first screen. */
 export const SCENES = {
   home: () => ({}),
@@ -496,6 +499,15 @@ export const SCENES = {
   ending_ai: () => showEnding(false, true),
   ending_both: () => showEnding(true, true),
   offline: () => ({...showMatch(createView(LEFT.map)), link: 'lost'}),
+  closing: () => ({
+    lobby: createLobby(),
+    closesAtMs: Date.now() + CLOSING_NOTICE_MS,
+  }),
+  closing_map: () => ({
+    ...showMatch(createView(LEFT.map)),
+    closesAtMs: Date.now() + CLOSING_NOTICE_MS,
+  }),
+  closed: () => ({wasClosed: true}),
   elsewhere: () => ({...showMatch(createView(LEFT.map)), link: 'elsewhere'}),
 } satisfies Record<string, () => Partial<GameState>>;
 

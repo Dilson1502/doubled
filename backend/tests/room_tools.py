@@ -40,6 +40,7 @@ class _Row:
     owner: uuid.UUID | None = None
     epoch: int = 0
     lease_until_ms: int = 0
+    expires_at_ms: int = 0
     state: str | None = None
 
 
@@ -212,13 +213,26 @@ class Sessions:
 class Rooms:
     """Keep the rooms. See `interfaces.RoomRepository`."""
 
-    def __init__(self, tables: Tables) -> None:
+    def __init__(self, tables: Tables, life: datetime.timedelta) -> None:
         """Keep the data in the tables.
 
         Args:
             tables: What the database holds.
+            life: Time that a room stays open if nobody does anything.
         """
         self._tables = tables
+        self._life = life
+
+    def _compute_expiry(self, left: datetime.timedelta) -> int:
+        """Compute when a room expires.
+
+        Args:
+            left: Time that it stays open.
+
+        Returns:
+            The time, in milliseconds since 1970.
+        """
+        return live_room.read_clock() + int(left.total_seconds() * 1000)
 
     async def create(self, room: sessions.Room) -> None:
         """Create a room.
@@ -226,7 +240,9 @@ class Rooms:
         Args:
             room: Room to keep.
         """
-        self._tables.rows[room.id] = _Row(room)
+        self._tables.rows[room.id] = _Row(
+            room, expires_at_ms=self._compute_expiry(self._life)
+        )
 
     async def find(self, room_id: uuid.UUID) -> sessions.Room | None:
         """Find a room.
@@ -349,13 +365,17 @@ class Rooms:
         return row is not None
 
     async def save_state(
-        self, lease: sessions.Lease, state: dict[str, Any]
+        self,
+        lease: sessions.Lease,
+        state: dict[str, Any],
+        life_left: datetime.timedelta,
     ) -> bool:
         """Save the match.
 
         Args:
             lease: Lease of the room.
             state: State of the match.
+            life_left: Time that the room stays open.
 
         Returns:
             Whether the lease was valid.
@@ -364,6 +384,7 @@ class Rooms:
         row = self._find_owned(lease)
         if row:
             row.state = json.dumps(state)
+            row.expires_at_ms = self._compute_expiry(life_left)
             row.room = dataclasses.replace(
                 row.room, status="playing", code=None
             )
@@ -382,6 +403,7 @@ class Rooms:
         row = self._find_owned(lease)
         if row:
             row.state = row.owner = None
+            row.expires_at_ms = self._compute_expiry(self._life)
             row.room = dataclasses.replace(
                 row.room, status="waiting", code=code
             )
@@ -396,6 +418,34 @@ class Rooms:
         row = self._find_owned(lease)
         if row:
             row.owner = None
+
+    async def find_life_left(
+        self, room_id: uuid.UUID
+    ) -> datetime.timedelta | None:
+        """Find how long a room stays open.
+
+        Args:
+            room_id: Room.
+
+        Returns:
+            The time, or nothing when it has passed.
+        """
+        self._tables.check()
+        row = self._tables.rows.get(room_id)
+        left_ms = row.expires_at_ms - live_room.read_clock() if row else 0
+        if left_ms <= 0:
+            return None
+        return datetime.timedelta(milliseconds=left_ms)
+
+    async def extend_life(self, room_id: uuid.UUID) -> None:
+        """Count the quiet time of a room again.
+
+        Args:
+            room_id: Room.
+        """
+        row = self._tables.rows.get(room_id)
+        if row:
+            row.expires_at_ms = self._compute_expiry(self._life)
 
     async def delete(self, room_id: uuid.UUID) -> None:
         """Delete a room.
@@ -503,16 +553,21 @@ class Gate:
 class Process:
     """Run the live rooms of a server."""
 
-    def __init__(self, tables: Tables) -> None:
+    def __init__(
+        self,
+        tables: Tables,
+        quiet_life: datetime.timedelta = datetime.timedelta(minutes=15),
+    ) -> None:
         """Start a server.
 
         Args:
             tables: What the database holds.
+            quiet_life: Time that a room stays open if nobody does anything.
         """
         self.gate = Gate()
         self.ledger = Ledger()
         self.sessions = Sessions(tables)
-        self.rooms = Rooms(tables)
+        self.rooms = Rooms(tables, quiet_life)
         self.lobby = lobbies.Lobby(self.sessions, self.rooms, 1)
         limits = settings.LlmSettings("x", "x", "x", 18, 50, 40, "x")
         self.hub = hubs.Hub(
@@ -522,6 +577,7 @@ class Process:
                 lobby=self.lobby,
                 keeper=quota.QuotaKeeper(self.ledger, self.ledger, limits),
                 ai_settings=games.AiSettings(self.gate, limits.max_per_ai),
+                quiet_life=quiet_life,
             )
         )
 
