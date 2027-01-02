@@ -51,6 +51,7 @@ services:
     environment:
       <<: *database-url
       MAX_AIS_PER_ROOM: "${MAX_AIS_PER_ROOM:-1}"
+      ROOM_QUIET_MINUTES: "${ROOM_QUIET_MINUTES:-15}"
       LLM_PROVIDER: "${LLM_PROVIDER:-openrouter}"
       LLM_BASE_URL: "${LLM_BASE_URL:-https://openrouter.ai/api/v1}"
       LLM_MODEL: "${LLM_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}"

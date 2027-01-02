@@ -520,3 +520,30 @@ textarea.field {
   height: 44px;
   accent-color: var(--main);
 }
+
+/* Stay over any screen, at the bottom of the phone. */
+.closing {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 18px 24px 24px;
+  border-top: 8px solid var(--main);
+  background: var(--background-deep);
+}
+
+.closing h2 {
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.closing p {
+  color: var(--text-soft);
+}

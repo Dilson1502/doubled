@@ -10,6 +10,7 @@ def test_secrets_are_never_printed(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv(name, "x")
     for name in (
         "MAX_AIS_PER_ROOM",
+        "ROOM_QUIET_MINUTES",
         "LLM_MAX_PER_MINUTE",
         "LLM_MAX_PER_DAY",
         "LLM_MAX_PER_AI",
@@ -27,3 +28,11 @@ def test_secrets_are_never_printed(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("LLM_ALLOWS_TRAINING", value)
         found = settings.read_from_environment()
         assert found.llm.allows_training is expected
+
+
+def test_a_quiet_room_has_time_to_warn(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("DATABASE_URL", "MAX_AIS_PER_ROOM"):
+        monkeypatch.setenv(name, "1")
+    monkeypatch.setenv("ROOM_QUIET_MINUTES", "2")
+    with pytest.raises(ValueError, match="ROOM_QUIET_MINUTES"):
+        settings.read_from_environment()

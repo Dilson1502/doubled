@@ -291,6 +291,20 @@ class MatchEnded(_Event):
     topics: tuple[RevealedTopic, ...] = ()
 
 
+class ClosingChanged(_Event):
+    """Warn that a quiet room is going to close, or that it stays open.
+
+    Everybody receives it at once, and it never says who did something.
+
+    Attributes:
+        type: Fixed value.
+        left_ms: Time until it closes, or nothing when it stays open.
+    """
+
+    type: Literal["closing"] = "closing"
+    left_ms: int | None
+
+
 class ActionRejected(_Event):
     """Explain why an action did nothing.
 
@@ -321,6 +335,7 @@ type ServerEvent = Annotated[
     | SecretsChanged
     | VotesCounted
     | MatchEnded
+    | ClosingChanged
     | ActionRejected,
     pydantic.Field(discriminator="type"),
 ]

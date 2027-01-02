@@ -91,7 +91,16 @@ export interface ChatLine {
 
 export type ChatText = string;
 
-export type ClientAction = Move | Talk | Repair | Sabotage | Eliminate | RequestMeeting | AnswerTopic | Vote | Predict | SetLanguage | Heartbeat;
+export type ClientAction = Move | Talk | Repair | Sabotage | Eliminate | RequestMeeting | AnswerTopic | Vote | Predict | SetLanguage | Heartbeat | Stay;
+
+/** Warn that a quiet room is going to close, or that it stays open. */
+export interface ClosingChanged {
+  readonly v: 1;
+  readonly gen: number;
+  readonly n: number;
+  readonly type: 'closing';
+  readonly left_ms: number | null;
+}
 
 export type Color = 'yellow' | 'pink' | 'blue' | 'green' | 'orange' | 'purple' | 'red' | 'white';
 
@@ -399,7 +408,7 @@ export interface SecretsChanged {
   readonly own: Secrets;
 }
 
-export type ServerEvent = LobbyChanged | ViewReplaced | PhaseStarted | CharacterWalked | CharacterAppeared | CharacterVanished | CharacterSpoke | EncounterChanged | RepairsChanged | RoomRepairChanged | AnswersShown | StatusChanged | SecretsChanged | VotesCounted | MatchEnded | ActionRejected;
+export type ServerEvent = LobbyChanged | ViewReplaced | PhaseStarted | CharacterWalked | CharacterAppeared | CharacterVanished | CharacterSpoke | EncounterChanged | RepairsChanged | RoomRepairChanged | AnswersShown | StatusChanged | SecretsChanged | VotesCounted | MatchEnded | ClosingChanged | ActionRejected;
 
 /** Choose the language of this player only. Nobody else is told. */
 export interface SetLanguage {
@@ -429,6 +438,13 @@ export interface StatusChanged {
   readonly type: 'status';
   readonly character: string;
   readonly status: CharacterStatus;
+}
+
+/** Keep a quiet room open, after the notice that it is going to close. */
+export interface Stay {
+  readonly v: 1;
+  readonly id: string;
+  readonly type: 'stay';
 }
 
 /** Speak to the same room, or to everybody in a meeting. */

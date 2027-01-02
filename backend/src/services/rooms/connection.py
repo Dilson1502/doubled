@@ -11,6 +11,7 @@ from src.io.schemas import sessions
 # Tell the browser why the connection ends. See docs/PLAN.md.
 NO_SEAT: Final = 4001
 OPENED_ELSEWHERE: Final = 4002
+CLOSED_QUIET: Final = 4003
 RESTART: Final = 1012
 TRY_LATER: Final = 1013
 
@@ -43,6 +44,7 @@ class Connection:
         language: Language of their screen.
         last_seen_ms: Time of their last message.
         needs_all: Whether the next thing to send is everything they can see.
+        knows_closing: Whether its last news is that the room is going to close.
         next_n: Number of the next event.
     """
 
@@ -60,6 +62,7 @@ class Connection:
         self.language = language
         self.last_seen_ms = now_ms
         self.needs_all = True
+        self.knows_closing = False
         self.next_n = 1
         self._waiting: asyncio.Queue[str | None] = asyncio.Queue()
         self._code: int | None = None

@@ -15,6 +15,8 @@ import type {Problem} from '../protocol.ts';
 interface Props {
   readonly isSimulated: boolean;
   readonly problem: Problem | null;
+  /** Say why the player is here, after their room closed on its own. */
+  readonly wasClosed: boolean;
   readonly onCreate: () => void;
   readonly onJoin: (code: string) => void;
   readonly onManual: () => void;
@@ -27,6 +29,7 @@ interface Props {
 export function Home({
   isSimulated,
   problem,
+  wasClosed,
   onCreate,
   onJoin,
   onManual,
@@ -55,9 +58,9 @@ export function Home({
         <div className="home-floor" />
       </div>
       <div className="stack-20">
-        {problem && (
+        {(problem || wasClosed) && (
           <p className="alert" role="alert">
-            {texts.problems[problem.code]}
+            {problem ? texts.problems[problem.code] : texts.roomClosed}
           </p>
         )}
         <Button onPress={onCreate}>{texts.createRoom}</Button>

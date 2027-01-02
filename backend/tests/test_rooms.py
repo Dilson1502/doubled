@@ -1,6 +1,7 @@
 """Test the waiting rooms over HTTP, with a real database."""
 
 import asyncio
+from collections.abc import Awaitable
 from collections.abc import Callable
 import datetime
 from typing import Any
@@ -122,7 +123,9 @@ async def _start(app: fastapi.FastAPI, code: str) -> uuid.UUID:
     """
     room_id = await _find_room_id(app, code)
     claimed = await app.state.rooms.claim(room_id, uuid.uuid4(), _MINUTE)
-    assert await app.state.rooms.save_state(claimed.lease, {"round": 1})
+    assert await app.state.rooms.save_state(
+        claimed.lease, {"round": 1}, _MINUTE
+    )
     return room_id
 
 
@@ -353,7 +356,8 @@ async def test_what_expired_does_not_exist_and_is_deleted_whole(
     seat = (await app.state.sessions.list_seats(room_id))[0]
     await _query(
         app,
-        "UPDATE live.rooms SET expires_at = now() WHERE id = %s RETURNING id",
+        "UPDATE live.rooms SET expires_at = now() - interval '1 minute'"
+        " WHERE id = %s RETURNING id",
         room_id,
     )
     response = await host.get(f"{_ROOMS}/current")
@@ -371,6 +375,62 @@ async def test_what_expired_does_not_exist_and_is_deleted_whole(
     assert response.json()["code"] == "no_session"
 
 
+async def test_each_change_keeps_a_waiting_room_open(
+    app: fastapi.FastAPI, open_browser: OpenBrowser
+) -> None:
+    host = open_browser()
+    code = (await _create(host)).json()["lobby"]["code"]
+    room_id = await _find_room_id(app, code)
+    quiet = datetime.timedelta(minutes=14)
+
+    async def has_extended(request: Awaitable[httpx.Response]) -> bool:
+        """Tell whether a request starts to count the quiet time again.
+
+        Args:
+            request: The request.
+
+        Returns:
+            Whether it does.
+        """
+        await _query(
+            app,
+            "UPDATE live.rooms SET expires_at = now() + interval '5 minutes'"
+            " WHERE id = %s RETURNING id",
+            room_id,
+        )
+        assert (await request).status_code == 200
+        left = await app.state.rooms.find_life_left(room_id)
+        return bool(left > quiet)
+
+    options = {"lives": 1, "ais": 1}
+    assert await has_extended(_join(open_browser(), code, "Nico"))
+    assert await has_extended(
+        host.put(f"{_ROOMS}/current/options", json=options)
+    )
+    assert await has_extended(
+        host.put(f"{_ROOMS}/current/interview", json=_ANSWERS)
+    )
+    assert not await has_extended(host.get(f"{_ROOMS}/current"))
+
+
+async def test_the_cleaning_lets_a_live_room_close_first(
+    app: fastapi.FastAPI, open_browser: OpenBrowser
+) -> None:
+    code = (await _create(open_browser())).json()["lobby"]["code"]
+    room_id = await _find_room_id(app, code)
+    await _query(
+        app,
+        "UPDATE live.rooms SET expires_at = now() WHERE id = %s RETURNING id",
+        room_id,
+    )
+    assert await app.state.rooms.find_life_left(room_id) is None
+    # Never bring it back once its time has passed.
+    await app.state.rooms.extend_life(room_id)
+    assert await app.state.rooms.find(room_id) is None
+    await app.state.rooms.delete_expired()
+    assert await app.state.sessions.list_seats(room_id)
+
+
 async def test_a_single_process_writes_in_a_room(
     app: fastapi.FastAPI, open_browser: OpenBrowser
 ) -> None:
@@ -383,8 +443,8 @@ async def test_a_single_process_writes_in_a_room(
     assert await rooms.renew(old.lease, -_MINUTE)
     new = await rooms.claim(room_id, uuid.uuid4(), _MINUTE)
     assert new.lease.epoch == old.lease.epoch + 1
-    assert await rooms.save_state(new.lease, {"round": 2})
-    assert not await rooms.save_state(old.lease, {"round": 1})
+    assert await rooms.save_state(new.lease, {"round": 2}, _MINUTE)
+    assert not await rooms.save_state(old.lease, {"round": 1}, _MINUTE)
     assert not await rooms.renew(old.lease, _MINUTE)
     await rooms.release(old.lease)
     assert await rooms.claim(room_id, uuid.uuid4(), _MINUTE) is None
@@ -423,5 +483,5 @@ async def test_a_room_opens_again_after_a_match(
     found = await rooms.find(room_id)
     assert (found.status, found.code) == ("waiting", "ZZZZ")
     # Let nobody write with the old permission.
-    assert not await rooms.save_state(lease, {})
+    assert not await rooms.save_state(lease, {}, _MINUTE)
     assert (await _fetch_lobby(host))["seats"][0]["is_host"]

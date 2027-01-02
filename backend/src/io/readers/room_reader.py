@@ -1,5 +1,6 @@
 """Read the rooms."""
 
+import datetime
 from typing import Final
 from typing import LiteralString
 import uuid
@@ -17,6 +18,10 @@ _SELECT: Final = """
 _BY_ID: Final = _SELECT + " id = %s"
 _BY_CODE: Final = _SELECT + " code = %s AND status = 'waiting'"
 _BY_INVITE: Final = _SELECT + " invite_hash = %s"
+_LIFE_LEFT: Final = """
+    SELECT expires_at - clock_timestamp() FROM live.rooms
+    WHERE id = %s AND expires_at > clock_timestamp()
+"""
 
 
 class RoomReader:
@@ -62,6 +67,22 @@ class RoomReader:
             The room, or nothing.
         """
         return await self._find_one(_BY_INVITE, invite_hash)
+
+    async def find_life_left(
+        self, room_id: uuid.UUID
+    ) -> datetime.timedelta | None:
+        """Find how long a room stays open if nobody does anything.
+
+        Args:
+            room_id: Room.
+
+        Returns:
+            The time, or nothing when the room does not exist anymore.
+        """
+        async with self._pool.connection() as connection:
+            cursor = await connection.execute(_LIFE_LEFT, (room_id,))
+            row = await cursor.fetchone()
+        return row[0] if row else None
 
     async def _find_one(
         self, query: LiteralString, key: uuid.UUID | str | bytes

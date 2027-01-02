@@ -45,6 +45,7 @@ jobs:
           RAILWAY_FRONTEND_SERVICE: ${{ vars.RAILWAY_FRONTEND_SERVICE }}
           APP_URL: ${{ vars.APP_URL }}
           MAX_AIS_PER_ROOM: ${{ vars.MAX_AIS_PER_ROOM }}
+          ROOM_QUIET_MINUTES: ${{ vars.ROOM_QUIET_MINUTES }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
@@ -56,9 +57,10 @@ jobs:
           missing=0
           for name in RAILWAY_API_TOKEN DATABASE_URL LLM_API_KEY \
             RAILWAY_PROJECT_ID RAILWAY_BACKEND_SERVICE \
-            RAILWAY_FRONTEND_SERVICE APP_URL MAX_AIS_PER_ROOM LLM_PROVIDER \
-            LLM_BASE_URL LLM_MODEL LLM_MAX_PER_MINUTE LLM_MAX_PER_DAY \
-            LLM_MAX_PER_AI LLM_ALLOWS_TRAINING; do
+            RAILWAY_FRONTEND_SERVICE APP_URL MAX_AIS_PER_ROOM \
+            ROOM_QUIET_MINUTES LLM_PROVIDER LLM_BASE_URL LLM_MODEL \
+            LLM_MAX_PER_MINUTE LLM_MAX_PER_DAY LLM_MAX_PER_AI \
+            LLM_ALLOWS_TRAINING; do
             if [ -z "${!name}" ] || [ "${!name}" = replace-me ]; then
               echo "::error::Fill in $name in Settings > Environments > prod."
               missing=1
@@ -116,6 +118,7 @@ jobs:
           SERVICE: ${{ vars.RAILWAY_BACKEND_SERVICE }}
           CODE_CHANGED: ${{ steps.changed.outputs.backend }}
           MAX_AIS_PER_ROOM: ${{ vars.MAX_AIS_PER_ROOM }}
+          ROOM_QUIET_MINUTES: ${{ vars.ROOM_QUIET_MINUTES }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
@@ -130,8 +133,9 @@ jobs:
           current="$(npx --yes "$RAILWAY_CLI" variable list --json \
             "${target[@]}")"
           changed=()
-          for name in MAX_AIS_PER_ROOM LLM_PROVIDER LLM_BASE_URL LLM_MODEL \
-            LLM_MAX_PER_MINUTE LLM_MAX_PER_DAY LLM_MAX_PER_AI \
+          for name in MAX_AIS_PER_ROOM ROOM_QUIET_MINUTES LLM_PROVIDER \
+            LLM_BASE_URL LLM_MODEL LLM_MAX_PER_MINUTE LLM_MAX_PER_DAY \
+            LLM_MAX_PER_AI \
             LLM_ALLOWS_TRAINING LLM_API_KEY; do
             value="$(jq -r --arg name "$name" '.[$name] // empty' \
               <<<"$current")"

@@ -337,11 +337,12 @@ class Lobby:
         }
 
     async def _tell(self, room_id: uuid.UUID) -> None:
-        """Tell that a waiting room has changed.
+        """Tell that somebody changed a waiting room, which stays open.
 
         Args:
             room_id: Room.
         """
+        await self._rooms.extend_life(room_id)
         if self._announce:
             await self._announce(room_id)
 

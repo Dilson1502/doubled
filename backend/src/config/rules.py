@@ -28,6 +28,9 @@ FIRST_ROUND_WITH_ELIMINATIONS: Final = 2
 
 # Remove from the game whoever does not come back in this time.
 ABSENCE_LIMIT_S: Final = 60
+# Warn this long before a quiet room closes. The setting ROOM_QUIET_MINUTES says
+# when it does.
+CLOSING_NOTICE_S: Final = 120
 
 INTERVIEW_QUESTIONS: Final = 4
 MAX_ANSWER_CHARS: Final = 300

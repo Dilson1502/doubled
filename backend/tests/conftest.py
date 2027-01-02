@@ -30,7 +30,7 @@ def create_app(database_url: str) -> fastapi.FastAPI:
     llm = settings.LlmSettings(
         "simulated", "http://localhost", "none", 1_000, 1_000_000, 40, "key"
     )
-    return application.create_app(settings.Settings(database_url, 1, llm))
+    return application.create_app(settings.Settings(database_url, 1, 15, llm))
 
 
 @pytest.fixture(name="anyio_backend")

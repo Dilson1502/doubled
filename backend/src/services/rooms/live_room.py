@@ -10,6 +10,7 @@ from collections.abc import Callable
 import dataclasses
 import datetime
 import logging
+import math
 import secrets
 import time
 from typing import Any
@@ -50,8 +51,6 @@ _NOTICEABLE_MS: Final = 1 * _MS
 # Stop waiting for the database after this time, and leave the last copy.
 _MAX_WAIT_MS: Final = 5 * 60 * _MS
 _PAUSE_AFTER_ERROR_S: Final = 1.0
-# Close the room this long after the end, if nobody asked for a rematch.
-_LIFE_AFTER_END_MS: Final = 10 * 60 * _MS
 
 _logger = logging.getLogger(__name__)
 
@@ -75,6 +74,7 @@ class Shared:
         lobby: What the players see while a room waits.
         keeper: Reservations of the calls to the model.
         ai_settings: What the AIs need.
+        quiet_life: Time that a room stays open if nobody does anything.
         owner: Identifier of this process.
         read_clock: Returns the current time, in milliseconds since 1970.
     """
@@ -84,6 +84,7 @@ class Shared:
     lobby: lobbies.Lobby
     keeper: quota.QuotaKeeper
     ai_settings: games.AiSettings
+    quiet_life: datetime.timedelta
     owner: uuid.UUID = dataclasses.field(default_factory=uuid.uuid4)
     read_clock: Callable[[], int] = read_clock
 
@@ -136,6 +137,8 @@ class LiveRoom:
         self._lease: sessions.Lease | None = None
         self._claim_at_ms: int | None = None
         self._save_at_ms = 0
+        # Know it once the room or its match is read.
+        self._closes_at_ms: int | None = None
         self._copying: asyncio.Task[None] | None = None
         self._has_lost_room = False
         self._has_released_quota = False
@@ -306,16 +309,14 @@ class LiveRoom:
         Returns:
             The time, or nothing when the room only waits.
         """
-        if self._game is None:
-            return self._claim_at_ms
-        times = [self._save_at_ms]
-        change = self._game.find_next_change()
-        times.append(
-            self._game.match.phase_ends_at_ms + _LIFE_AFTER_END_MS
-            if change is None
-            else change
-        )
-        return min(times)
+        times = [self._claim_at_ms]
+        if self._closes_at_ms is not None:
+            notice_ms = self._closes_at_ms - rules.CLOSING_NOTICE_S * _MS
+            has_warned = notice_ms <= self._shared.read_clock()
+            times.append(self._closes_at_ms if has_warned else notice_ms)
+        if self._game:
+            times += [self._save_at_ms, self._game.find_next_change()]
+        return min((time for time in times if time is not None), default=None)
 
     async def _keep_up(self) -> None:
         """Do everything that is due now."""
@@ -328,7 +329,8 @@ class LiveRoom:
         if self._game is not None:
             self._keep_copy(now_ms)
         if self._game is not None:
-            await self._check_end(now_ms)
+            await self._check_end()
+        await self._watch_quiet()
         is_idle = (
             self._game is None
             and self._claim_at_ms is None
@@ -350,6 +352,7 @@ class LiveRoom:
         self._game = None
         self._lease = None
         self._claim_at_ms = None
+        self._closes_at_ms = None
         for connection in self._connections.values():
             connection.close(code)
         self._connections = {}
@@ -362,6 +365,79 @@ class LiveRoom:
             The number, which is fixed while the room waits.
         """
         return self._game.gen if self._game else _NO_GEN
+
+    # Close the room when nobody does anything.
+
+    def _get_life_left(self) -> datetime.timedelta:
+        """Return how long the room stays open if nobody does anything.
+
+        Returns:
+            The time, never below zero.
+        """
+        if self._closes_at_ms is None:
+            return self._shared.quiet_life
+        left_ms = self._closes_at_ms - self._shared.read_clock()
+        return datetime.timedelta(milliseconds=max(0, left_ms))
+
+    async def _read_life_left(self) -> bool:
+        """Read how long the room stays open.
+
+        Returns:
+            Whether it still does.
+        """
+        left = await self._shared.rooms.find_life_left(self._id)
+        now_ms = self._shared.read_clock()
+        self._closes_at_ms = now_ms + (
+            math.ceil(left.total_seconds() * _MS) if left else 0
+        )
+        return left is not None
+
+    async def _extend_life(self) -> None:
+        """Count the quiet time again, because somebody did something.
+
+        The copy of a match takes the new time to Postgres.
+        """
+        if self._game is None:
+            await self._shared.rooms.extend_life(self._id)
+        life_ms = int(self._shared.quiet_life.total_seconds() * _MS)
+        self._closes_at_ms = self._shared.read_clock() + life_ms
+
+    async def _watch_quiet(self) -> None:
+        """Close the room if it is quiet, or tell everybody that it will."""
+        if self._closes_at_ms is None:
+            return
+        left_ms = self._closes_at_ms - self._shared.read_clock()
+        if left_ms <= 0 and await self._close_quiet():
+            return
+        is_closing = 0 < left_ms <= rules.CLOSING_NOTICE_S * _MS
+        for connection in self._connections.values():
+            # Wait for its first message, which is always whole.
+            if connection.next_n == 1 or connection.knows_closing == is_closing:
+                continue
+            connection.knows_closing = is_closing
+            connection.send([
+                events.ClosingChanged(
+                    gen=self._get_gen(),
+                    n=connection.next_n,
+                    left_ms=left_ms if is_closing else None,
+                )
+            ])
+
+    async def _close_quiet(self) -> bool:
+        """Delete the room, unless somebody has just changed it.
+
+        Returns:
+            Whether it was deleted.
+        """
+        # Ask Postgres while it waits, because the requests over HTTP write
+        # there first.
+        if self._game is None and await self._read_life_left():
+            return False
+        if self._game and not self._has_released_quota:
+            await self._shared.keeper.release(self._id)
+        await self._shared.rooms.delete(self._id)
+        self._end(connections.CLOSED_QUIET)
+        return True
 
     # Keep the copy in Postgres.
 
@@ -382,7 +458,7 @@ class LiveRoom:
         """
         assert self._game and self._lease
         is_saved = await self._shared.rooms.save_state(
-            self._lease, self._game.write()
+            self._lease, self._game.write(), self._get_life_left()
         )
         self._save_at_ms = self._shared.read_clock() + _SAVE_MS
         if not is_saved:
@@ -426,6 +502,8 @@ class LiveRoom:
         """
         assert self._game
         self._game.add_pause(pause_ms)
+        if self._closes_at_ms is not None:
+            self._closes_at_ms += pause_ms
         for connection in self._connections.values():
             connection.needs_all = True
 
@@ -448,20 +526,30 @@ class LiveRoom:
         self._save_at_ms = now_ms + _SAVE_MS
         if self._copying is None or self._copying.done():
             self._copying = asyncio.create_task(
-                self._copy(self._lease, self._game.write())
+                self._copy(
+                    self._lease, self._game.write(), self._get_life_left()
+                )
             )
 
-    async def _copy(self, lease: sessions.Lease, state: dict[str, Any]) -> None:
+    async def _copy(
+        self,
+        lease: sessions.Lease,
+        state: dict[str, Any],
+        life_left: datetime.timedelta,
+    ) -> None:
         """Renew the permission and save a copy, or try later.
 
         Args:
             lease: Current permission.
             state: The match.
+            life_left: Time that the room stays open.
         """
         try:
             is_ours = await self._shared.rooms.renew(lease, _LEASE)
             if is_ours:
-                is_ours = await self._shared.rooms.save_state(lease, state)
+                is_ours = await self._shared.rooms.save_state(
+                    lease, state, life_left
+                )
         except Exception as error:
             _logger.warning("A copy failed: %s", type(error).__name__)
             return
@@ -474,22 +562,13 @@ class LiveRoom:
             await self._copying
         self._copying = None
 
-    async def _check_end(self, now_ms: int) -> None:
-        """Let go of what a finished match does not need, and close the room.
-
-        Args:
-            now_ms: Current time.
-        """
+    async def _check_end(self) -> None:
+        """Let go of what a finished match does not need."""
         assert self._game
-        match = self._game.match
-        if match.phase != "reveal":
-            return
-        if not self._has_released_quota:
+        has_ended = self._game.match.phase == "reveal"
+        if has_ended and not self._has_released_quota:
             await self._shared.keeper.release(self._id)
             self._has_released_quota = True
-        if now_ms >= match.phase_ends_at_ms + _LIFE_AFTER_END_MS:
-            await self._shared.rooms.delete(self._id)
-            self._end(connections.NO_SEAT)
 
     async def _resume(self) -> None:
         """Take a match that another process left, when it is free."""
@@ -514,6 +593,7 @@ class LiveRoom:
             await self._shared.rooms.delete(self._id)
             self._end(connections.NO_SEAT)
             return
+        await self._read_life_left()
         await self._take_match(saved, claimed.lease)
         assert self._game
         # Continue where it was: nobody could play without a server.
@@ -605,6 +685,8 @@ class LiveRoom:
         if room and room.status == "playing":
             self._claim_at_ms = self._shared.read_clock()
             return
+        if room:
+            await self._read_life_left()
         shown = await self._shared.lobby.build_views(self._id)
         for seat_id, connection in tuple(self._connections.items()):
             view = shown.get(seat_id)
@@ -628,6 +710,10 @@ class LiveRoom:
             action: What they ask for.
         """
         if self._connections.get(connection.seat.id) is not connection:
+            return
+        if self._game or isinstance(action, actions.Stay):
+            await self._extend_life()
+        if isinstance(action, actions.Stay):
             return
         rejection: names.RejectionCode | None = "wrong_phase"
         if self._game:
@@ -655,6 +741,9 @@ class LiveRoom:
             """Do the action, if the match goes on."""
             nonlocal rejection
             if self._game:
+                # Count it like the one of a person: if it did not, the notice
+                # that the room closes would tell who is an AI.
+                await self._extend_life()
                 participant = match_state.Participant(character, is_ai=True)
                 rejection = self._game.act(participant, action)
 
@@ -707,6 +796,7 @@ class LiveRoom:
             raise problems.LobbyError("room_not_found")
         if self._game or room.status != "waiting":
             raise problems.LobbyError("match_started")
+        await self._extend_life()
         await self._list_ready_seats(room, seat)
         problem = await self._shared.keeper.reserve(self._id, room.ais)
         if problem:
@@ -788,7 +878,7 @@ class LiveRoom:
                 )
             )
             if not await self._shared.rooms.save_state(
-                lease, games.write_saved(saved)
+                lease, games.write_saved(saved), self._get_life_left()
             ):
                 break
             # Deal again if somebody entered just before the room closed.

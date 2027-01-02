@@ -395,6 +395,8 @@ export const ES = {
           'descubrir a los enemigos.',
         'Comparte el link o el código. Nadie tiene que registrarse.',
         'Cada quien elige su idioma y lo cambia cuando quiera.',
+        'Si nadie hace nada en un buen rato, la sala se cierra. Avisa 2 ' +
+          'minutos antes, y basta un toque para seguir.',
       ],
     },
   },
@@ -493,6 +495,12 @@ export const ES = {
   elsewhereTitle: 'ABIERTO EN OTRO LADO',
   elsewhere: 'Abriste el juego en otra pestaña o en otro dispositivo.',
   playHere: 'JUGAR AQUÍ',
+
+  // Close a room that nobody uses.
+  roomCloses: 'La sala se cerrará en',
+  roomIsQuiet: 'Nadie ha hecho nada en un buen rato.',
+  stay: 'SEGUIR AQUÍ',
+  roomClosed: 'La sala se cerró porque nadie hizo nada en un buen rato.',
 
   // Explain the codes of the server.
   problems: {

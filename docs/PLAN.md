@@ -113,6 +113,10 @@ and the page opens the WebSocket. When the database does not answer, they answer
   connected.
 - Nothing shortens a vote or a result: they end with their clock. If a vote
   ended when everybody has voted, its length would tell how many can vote.
+- `closing` warns everybody 2 minutes before a quiet room closes, with the time
+  left, and comes again without a time when somebody does something. `stay` is
+  the action of its button. A browser that connects in those 2 minutes receives
+  it after its first message.
 - Send a `heartbeat` every 10 seconds. After 25 without any message, the server
   closes the connection.
 
@@ -120,4 +124,5 @@ and the page opens the WebSocket. When the database does not answer, they answer
 |---|---|---|
 | 4001 | There is no seat: no cookie, the player left or the room closed | Go to the start |
 | 4002 | The same player opened the game somewhere else | Say it, and do not come back alone |
+| 4003 | The room closed because nobody did anything | Go to the start and say it |
 | 1012, 1013 or any other | The server restarts, or the connection is slow or lost | Connect again after 0.5, 1, 2 and 4 seconds, and then every 5 |

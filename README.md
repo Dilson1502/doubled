@@ -207,9 +207,9 @@ the rest, and "Re-run failed jobs" tries again. To go back, revert the commit in
    | Variable | `APP_URL` | Public address of the page, with `https://` |
 
    These variables have the same names and values as in
-   [.env.example](.env.example): `MAX_AIS_PER_ROOM`, `LLM_PROVIDER`,
-   `LLM_BASE_URL`, `LLM_MODEL`, `LLM_MAX_PER_MINUTE`, `LLM_MAX_PER_DAY` and
-   `LLM_MAX_PER_AI`. `LLM_ALLOWS_TRAINING` is optional: only `true` lets the
+   [.env.example](.env.example): `MAX_AIS_PER_ROOM`,
+   `ROOM_QUIET_MINUTES`, `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`,
+   `LLM_MAX_PER_MINUTE`, `LLM_MAX_PER_DAY` and `LLM_MAX_PER_AI`. `LLM_ALLOWS_TRAINING` is optional: only `true` lets the
    provider train with what the players write, and some free models need it.
 
 Each release copies `LLM_API_KEY` and that last group to the backend service.
