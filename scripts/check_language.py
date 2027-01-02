@@ -12,12 +12,13 @@ import re
 import subprocess
 import sys
 
+# Accept the sine of NumPy, which is also a word in Spanish.
 _SPANISH = re.compile(
     r"\b(a[nñ]os?|aporte|archivos?|clima|con|cosecha|cuando|cultivos?|datos|"
     r"departamentos?|desde|esta|este|funci[oó]n|hasta|historial|lluvia|"
     r"m[aá]s|modelos?|municipios?|muy|para|pero|por|porque|precio|"
-    r"producci[oó]n|promedio|que|regla|rendimientos?|resultados|seg[uú]n|sin|"
-    r"sobre|suelos?|tambi[eé]n|todos?|ubicaci[oó]n|una|vecinos?)\b",
+    r"producci[oó]n|promedio|que|regla|rendimientos?|resultados|seg[uú]n|"
+    r"(?<!np\.)sin|sobre|suelos?|tambi[eé]n|todos?|ubicaci[oó]n|una|vecinos?)\b",
     re.IGNORECASE,
 )
 # Allow the texts of the page and the ones that the AI reads and says.

@@ -36,6 +36,9 @@ const played: Playing[] = [];
 class FakeNode {
   readonly context = {currentTime: 0};
   readonly gain = {value: 0, setTargetAtTime: vi.fn()};
+  readonly threshold = {value: 0};
+  readonly knee = {value: 0};
+  readonly ratio = {value: 0};
 
   /**
    * Connect it to the next step.
