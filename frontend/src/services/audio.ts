@@ -6,20 +6,11 @@ import {CUES, TRACKS} from './recordings.ts';
 import type {Cue, Track} from './recordings.ts';
 import {getSound, subscribeToSound} from './sound.ts';
 
-/** Choose the way out of a sound: the music can be hushed. */
-export type Channel = 'effects' | 'music';
-
-/** Hold what another part of the page needs to play through the same volume. */
-export interface AudioOutput {
+/** Hold what plays the recordings. */
+interface Engine {
   readonly context: AudioContext;
   /** Connect here: it obeys the volume and the mute button. */
-  readonly output: AudioNode;
-}
-
-interface Engine extends AudioOutput {
-  /** Let the sounds of the game out. */
-  readonly effects: GainNode;
-  readonly music: GainNode;
+  readonly output: GainNode;
   /** Keep each recording that has already arrived. */
   readonly sounds: Map<Cue | Track, AudioBuffer>;
 }
@@ -48,14 +39,12 @@ const MAX_SPEED_CHANGE = 0.02;
 const SECOND_MS = 1000;
 /** Avoid clicks when a volume changes. */
 const FADE_S = 0.05;
-const HUSH_S = 0.3;
 const MUSIC_FADE_S = 0.5;
 /** Move the volume of the music this fast. */
 const MUSIC_SLOPE_S = 0.12;
 
 let engine: Engine | null = null;
 let playing: Playing | null = null;
-let hushes = 0;
 const loading = new Set<Cue | Track>();
 
 /**
@@ -105,42 +94,33 @@ function loadSounds({context, sounds}: Engine): void {
 function createEngine(): Engine {
   const context = new AudioContext();
   const output = context.createGain();
-  const effects = context.createGain();
-  const music = context.createGain();
-  output.gain.value = computeVolume();
-  effects.gain.value = computeVolume() * GAME_GAIN;
-  music.gain.value = hushes > 0 ? 0 : 1;
+  output.gain.value = computeVolume() * GAME_GAIN;
   const limiter = context.createDynamicsCompressor();
   limiter.threshold.value = GAME_LIMIT.threshold;
   limiter.knee.value = GAME_LIMIT.knee;
   limiter.ratio.value = GAME_LIMIT.ratio;
-  music.connect(effects).connect(limiter).connect(context.destination);
-  // Level the voice of the videos, which is softer.
-  const leveler = context.createDynamicsCompressor();
-  output.connect(leveler).connect(context.destination);
+  output.connect(limiter).connect(context.destination);
   subscribeToSound(() => {
-    setGain(output, computeVolume(), FADE_S);
-    setGain(effects, computeVolume() * GAME_GAIN, FADE_S);
+    setGain(output, computeVolume() * GAME_GAIN, FADE_S);
   });
   document.addEventListener('visibilitychange', () => {
     // Stay silent while the player looks at another page.
     void (document.hidden ? context.suspend() : context.resume());
   });
-  return {context, output, effects, music, sounds: new Map()};
+  return {context, output, sounds: new Map()};
 }
 
 /**
  * Get ready to sound. Call it while attending a tap or a key, because browsers
  * refuse any sound before.
- * @return The way out for other sounds, such as a voice, or null when this
- *     browser cannot sound.
+ * @return What plays them, or null when this browser cannot sound.
  */
-export function unlockAudio(): AudioOutput | null {
+export function unlockAudio(): AudioContext | null {
   if (typeof AudioContext === 'undefined') return null;
   engine ??= createEngine();
   if (engine.context.state !== 'running') void engine.context.resume();
   loadSounds(engine);
-  return engine;
+  return engine.context;
 }
 
 /**
@@ -152,37 +132,16 @@ export function isAudioReady(): boolean {
 }
 
 /**
- * Silence the music while something more important sounds, such as a voice.
- * @return Function that brings it back.
- */
-export function hushMusic(): () => void {
-  let isHushing = true;
-  hushes += 1;
-  if (engine) setGain(engine.music, 0, HUSH_S);
-  return () => {
-    if (!isHushing) return;
-    isHushing = false;
-    hushes -= 1;
-    if (engine && hushes === 0) setGain(engine.music, 1, HUSH_S);
-  };
-}
-
-/**
  * Play a short sound. It is lost before the first tap of the player, or while
  * its recording has not arrived.
  * @param cue Which one.
  * @param wait Seconds to wait.
- * @param channel Its way out.
  */
-export function playSound(
-  cue: Cue,
-  wait = 0,
-  channel: Channel = 'effects',
-): void {
+export function playSound(cue: Cue, wait = 0): void {
   const buffer = engine?.sounds.get(cue);
   if (!engine || !buffer || !isAudioReady() || !getSound().isOn) return;
   const source = new AudioBufferSourceNode(engine.context, {buffer});
-  source.connect(engine[channel]);
+  source.connect(engine.output);
   source.start(engine.context.currentTime + Math.max(0, wait));
 }
 
@@ -227,7 +186,7 @@ function adjustSpeed(music: Playing, place: number, length: number): boolean {
  */
 export function keepMusic(track: Track | null, nowMs: number): void {
   if (!engine || !isAudioReady()) return;
-  const {context, music, sounds} = engine;
+  const {context, output, sounds} = engine;
   const buffer = track && sounds.get(track);
   if (!track || !buffer) {
     stopMusic();
@@ -246,7 +205,7 @@ export function keepMusic(track: Track | null, nowMs: number): void {
     loopEnd: LOOP_START_S + length,
   });
   gain.gain.setTargetAtTime(1, now, MUSIC_SLOPE_S);
-  source.connect(gain).connect(music);
+  source.connect(gain).connect(output);
   // Skip the first second of the file, which the loop never plays.
   const start = (place - LOOP_START_S + length) % length;
   source.start(now, LOOP_START_S + start);

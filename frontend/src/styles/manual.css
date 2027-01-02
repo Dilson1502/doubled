@@ -266,17 +266,17 @@
 
 .video-picker {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
 .video-picker button {
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 2px;
   border: 3px solid var(--panel);
   background: var(--panel);
-  font-size: 23px;
-  line-height: 1;
+  font-size: 21px;
+  line-height: 0.95;
 }
 
 .video-picker button[aria-pressed='true'] {
@@ -288,7 +288,7 @@
 .scene {
   --unit: max(
     0.74px,
-    min(1.1185px, (100vw - 48px) / 270, (100dvh - 318px) / 480)
+    min(1.1185px, (100vw - 48px) / 270, (100dvh - 326px) / 480)
   );
 
   display: flex;
@@ -481,6 +481,62 @@
 
 .scene-unwritten {
   visibility: hidden;
+}
+
+/* Look like the topic and the clue of a match. */
+.scene-note {
+  position: absolute;
+  right: calc(var(--unit) * 16);
+  left: calc(var(--unit) * 16);
+  padding: calc(var(--unit) * 10);
+  border-top: calc(var(--unit) * 6) solid var(--main);
+  background: var(--background-deep);
+  font: calc(var(--unit) * 24) / 1.05 var(--text-font);
+}
+
+.scene-note.is-other {
+  border-color: var(--impostor);
+}
+
+.scene-steps {
+  position: absolute;
+  top: calc(var(--unit) * 60);
+  right: calc(var(--unit) * 16);
+  left: calc(var(--unit) * 16);
+  display: flex;
+  gap: calc(var(--unit) * 5);
+}
+
+.scene-steps i {
+  flex: 1;
+  height: calc(var(--unit) * 28);
+  background: var(--second);
+}
+
+.scene-steps .is-done {
+  background: var(--repair);
+}
+
+.scene-answers {
+  position: absolute;
+  right: calc(var(--unit) * 14);
+  left: calc(var(--unit) * 14);
+  display: grid;
+  gap: calc(var(--unit) * 8);
+  top: calc(var(--unit) * 16);
+}
+
+.scene-answers > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: calc(var(--unit) * 8);
+  background: var(--background-deep);
+}
+
+.scene-answers svg {
+  width: calc(var(--unit) * 40);
+  height: auto;
 }
 
 /* Make a thin mark easy to touch: it uses the gaps around it. */

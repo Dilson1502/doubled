@@ -20,8 +20,7 @@ beforeEach(() => {
   setLanguage('es');
   changeSound({isOn: true, volume: 0.6, hasHeadphones: false});
   const context = {resume: async () => undefined} as AudioContext;
-  const output = {context, output: {} as AudioNode};
-  vi.spyOn(audio, 'unlockAudio').mockReturnValue(output);
+  vi.spyOn(audio, 'unlockAudio').mockReturnValue(context);
   vi.spyOn(cues, 'playCue').mockReturnValue();
 });
 afterEach(cleanup);
@@ -61,17 +60,6 @@ test('one touch silences the page and another one brings it back', async () => {
   expect(localStorage.getItem('sound')).toBe('off');
   await press(ES.unmute);
   expect(getSound().isOn).toBe(true);
-});
-
-test('the manual silences the music until it closes', async () => {
-  const bringBack = vi.fn();
-  const hush = vi.spyOn(audio, 'hushMusic').mockReturnValue(bringBack);
-  openPage();
-  await press(ES.howToPlay);
-  expect(hush).toHaveBeenCalledTimes(1);
-  expect(bringBack).not.toHaveBeenCalled();
-  await press(ES.back);
-  expect(bringBack).toHaveBeenCalledTimes(1);
 });
 
 test('the volume is remembered', async () => {

@@ -9,11 +9,9 @@ import type {ReactElement} from 'react';
 import {Button} from '../components/button.tsx';
 import {Screen} from '../components/screen.tsx';
 import {useLanguage} from '../i18n/index.ts';
-import {useSound} from '../services/sound.ts';
 import {SceneDrawing} from './scene.tsx';
 import {SCENE_MS, SETTLED_MS} from './timeline.ts';
 import {usePlayback} from './use_playback.ts';
-import {useVoice} from './use_voice.ts';
 import {VIDEOS} from './videos.ts';
 import type {Video} from './videos.ts';
 
@@ -34,27 +32,16 @@ function isMotionReduced(): boolean {
  * @return The video.
  */
 function Player({video}: {readonly video: Video}): ReactElement {
-  const {language, texts} = useLanguage();
+  const {texts} = useLanguage();
   const [isStill] = useState(isMotionReduced);
-  const {isOn, volume} = useSound();
-  const hasVoice = isOn && volume > 0;
   const {scenes} = video;
-  const {position, isPlaying, isWaiting, jumps, toggle, moveTo} = usePlayback(
+  const {position, isPlaying, isWaiting, toggle, moveTo} = usePlayback(
     scenes.length * SCENE_MS,
   );
   const current = Math.min(Math.floor(position / SCENE_MS), scenes.length - 1);
   const scene = scenes[current];
   const time = isStill || isWaiting ? SETTLED_MS : position % SCENE_MS;
   const isOver = position >= scenes.length * SCENE_MS;
-  useVoice({
-    captions: scenes.map(({caption}) => caption),
-    current,
-    language,
-    isSpeaking: isPlaying && hasVoice,
-    jumps,
-    time: position % SCENE_MS,
-  });
-
   return (
     <>
       {scene && (
@@ -63,12 +50,7 @@ function Player({video}: {readonly video: Video}): ReactElement {
             scene={scene}
             time={isOver && !isStill ? SCENE_MS : time}
           />
-          {/* Let the voice speak alone when there is one. */}
-          <p
-            className="only-heard"
-            role="status"
-            aria-live={isPlaying && hasVoice ? 'off' : 'polite'}
-          >
+          <p className="only-heard" role="status">
             {texts.videoCaptions[scene.caption]}
           </p>
         </>

@@ -396,13 +396,15 @@ export const EN: typeof ES = {
     },
   },
 
-  // Tell the videos, which have a voice and captions.
+  // Tell the videos, which have captions instead of a voice.
   play: 'PLAY',
   pause: 'PAUSE',
   goBack: 'Back',
   sceneOf: (n, total) => `Scene ${n} of ${total}`,
   videoTitles: {
     about: 'What is Doubled',
+    repairs: 'Repair in pairs',
+    topic: 'The topic',
     votes: 'Votes and lives',
     replaced: 'You were replaced',
     host: 'Create your room',
@@ -414,6 +416,19 @@ export const EN: typeof ES = {
     replaced: "It takes Nico's place and writes like Nico.",
     talk: "Talk to everyone. Who can't remember what you did together?",
     motto: "One friend is lying. One isn't your friend.",
+    takesTwo: 'It takes two people to repair a room.',
+    stayStill: 'Stay still until it is done. You can keep talking.',
+    repairAlone: 'With few players left, one can do it, but slower.',
+    repairSafe: 'While you repair, nobody can eliminate you.',
+    repairClue: 'With enough repairs, the group gets a clue.',
+    sabotage: 'But the impostor can sabotage and undo one.',
+    nameFriend:
+      "Before every meeting there is a topic. Answer with a friend's name.",
+    allAtOnce: 'All answers appear together. You see who named whom.',
+    otherTopic: 'Sometimes the impostor gets a similar but different topic.',
+    blendIn: 'The game tells them, so they have to blend in.',
+    askWhy: "Ask why, but don't say the topic.",
+    aiAnswers: "The AI answers too, but without your friend's memories.",
     twoVotes: 'After every meeting you vote twice: impostor and AI.',
     half: 'If at least half vote for someone, they are accused.',
     right: 'If you are right, the enemy is out.',
@@ -435,6 +450,17 @@ export const EN: typeof ES = {
     forgetMemory: "lol I don't remember",
     askName: 'nico is that you?',
     pretend: 'lol who else',
+    wantsHelp: 'Nico wants to repair with you',
+    askWhere: 'so where were you?',
+    clue: 'Clue: the AI took its victim in the kitchen.',
+    // Invent both: a real pair would give away the topic of the group.
+    topic: 'Who would eat cold pizza?',
+    similarTopic: 'Who would have pizza for breakfast?',
+    warning: "Your topic differs from the group's.",
+    whyHer: 'why sofi?',
+    noReason: 'uh... idk, just because lol',
+    whyMe: 'why me?',
+    invented: 'lol idk, it fits you',
   },
 
   // Help at any moment.

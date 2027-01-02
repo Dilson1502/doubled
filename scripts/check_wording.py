@@ -29,7 +29,7 @@ _VERBS = frozenset(
         divide do download draw drop edit eliminate encrypt end estimate
         evaluate expect expel explain express extend extract fail fetch fill
         filter find finish fit fix flag follow forecast forget format forward
-        gather generate get give go group guess help hide hold hush identify
+        gather generate get give go group guess help hide hold identify
         ignore imitate import include insert install interpret interview invent
         invite join keep know label learn leave let level limit list listen load
         locate lock look lose make mark measure meet mix move name need never
@@ -42,7 +42,7 @@ _VERBS = frozenset(
         search see select send separate serve set shade share shift shorten show
         shrink shuffle silence simplify simulate skip slide soften solve sort
         speak spend split spread stack stand standardize start stay stop store
-        style submit subscribe subtract sum summarize swap synthesize take talk
+        style submit subscribe subtract sum summarize swap take talk
         tell test title toggle train transform translate treat turn undo unlock
         update use validate vote wait walk warn watch weigh weight welcome write
         """,
