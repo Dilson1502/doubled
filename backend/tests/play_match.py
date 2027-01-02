@@ -173,6 +173,9 @@ class Player:
             assert own["ais"] == [own["character"]]
         if own["standing"] == "playing" and own["role"] == "crew":
             assert own["ais"] == [] and own["impostor"] is None
+            assert not own["has_other_topic"]
+        if own["standing"] in {"playing", "replaced"}:
+            assert own["both_topics"] is None
 
     async def _send(
         self, socket: ws.ClientConnection, kind: str, **fields: object
@@ -198,7 +201,7 @@ class Player:
             await self._send(socket, "heartbeat")
 
     async def _play_at_random(self, socket: ws.ClientConnection) -> None:
-        """Walk, repair, talk and vote at random.
+        """Walk, repair, answer the topic, talk and vote at random.
 
         Args:
             socket: Connection.
@@ -216,6 +219,11 @@ class Player:
                 ]
                 kind, fields = self._chance.choice(options)
                 await self._send(socket, kind, **fields)
+            elif self._phase == "topic":
+                own = self._view["own"]["character"]
+                ids = [c["id"] for c in self._view["characters"]]
+                named = self._chance.choice([i for i in ids if i != own])
+                await self._send(socket, "answer_topic", named=named)
             elif self._phase == "meeting":
                 names = [c["name"] for c in self._view["characters"]]
                 text = self._chance.choice(_PHRASES)
@@ -308,6 +316,8 @@ async def _play(options: argparse.Namespace) -> None:
             f"{player.name}: {player.connections} connections, "
             f"{dict(player.received)}"
         )
+    if players[0].ending:
+        _report(f"topics: {players[0].ending['topics']}")
     for enemy in json.loads(endings.pop()):
         said = [line["text"] for line in enemy["lines"]]
         _report(f"{enemy['role']}: won={enemy['has_won']}, said {said}")

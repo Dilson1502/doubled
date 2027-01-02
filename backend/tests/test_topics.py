@@ -220,9 +220,7 @@ def test_the_chat_returns_a_message_that_copies_the_own_topic() -> None:
         assert outcome.rejection == "quotes_topic"
         # Accept it: the impostor would learn that the guess is right.
         match_tools.act(match, impostor, talk)
-    match_tools.act(
-        match, crew, actions.Talk(id="a", text="se le olvida jaja")
-    )
+    match_tools.act(match, crew, actions.Talk(id="a", text="se le olvida jaja"))
 
 
 def test_a_match_saved_without_topics_goes_on() -> None:
