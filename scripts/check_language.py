@@ -22,8 +22,10 @@ _SPANISH = re.compile(
 )
 # Allow the texts of the page and the ones that the AI reads and says.
 _ALLOWED = (
+    "backend/src/config/topics.py",
     "backend/src/services/ai/texts/",
     "frontend/src/i18n/es.ts",
+    "frontend/src/i18n/topics.ts",
     "scripts/check_language.py",
 )
 _SKIPPED_SUFFIXES = {".mp3", ".png", ".svg", ".woff2"}

@@ -15,6 +15,7 @@ from typing import Final
 import pydantic
 
 from src.io.schemas import actions
+from src.io.schemas import ai
 from src.io.schemas import names
 from src.io.schemas import sessions
 from src.io.schemas import views
@@ -44,12 +45,16 @@ class Saved:
             person may leave, and take their interview with them.
         calls_used: Calls to the model of each AI, by character.
         habits: How each person has moved, by character.
+        plans: What each AI prepared for the topics, by character and round.
     """
 
     match: match_state.Match
     personas: dict[str, persona_lib.Persona] = dataclasses.field(repr=False)
     calls_used: dict[str, int]
     habits: dict[str, habits_lib.Habits]
+    plans: dict[str, dict[int, ai.TopicPlan]] = dataclasses.field(
+        default_factory=dict, repr=False
+    )
 
 
 _ADAPTER: Final = pydantic.TypeAdapter(Saved)
@@ -166,6 +171,7 @@ class Game:
         self._personas = dict(saved.personas)
         self._calls_used = dict(saved.calls_used)
         self._habits = dict(saved.habits)
+        self._plans = dict(saved.plans)
         self._interviews = dict(interviews)
         self._languages: dict[str, names.Language] = {}
         self._ai_settings = ai_settings
@@ -183,9 +189,15 @@ class Game:
             The data.
         """
         for character, replacement in self._replacements.items():
-            self._calls_used[character] = replacement.calls_used
+            self._keep_memory(character, replacement)
         return write_saved(
-            Saved(self.match, self._personas, self._calls_used, self._habits)
+            Saved(
+                self.match,
+                self._personas,
+                self._calls_used,
+                self._habits,
+                self._plans,
+            )
         )
 
     def has_new_facts(self) -> bool:
@@ -376,12 +388,25 @@ class Game:
         }
         for character_id in self._replacements.keys() - playing.keys():
             replacement = self._replacements.pop(character_id)
-            self._calls_used[character_id] = replacement.calls_used
+            self._keep_memory(character_id, replacement)
             replacement.stop()
         for character_id in playing.keys() - self._replacements.keys():
             replacement = self._create_replacement(playing[character_id])
             self._replacements[character_id] = replacement
             replacement.start()
+
+    def _keep_memory(
+        self, character: str, replacement: replacements.Replacement
+    ) -> None:
+        """Keep what an AI needs to go on in another process.
+
+        Args:
+            character: Its character.
+            replacement: The AI.
+        """
+        self._calls_used[character] = replacement.calls_used
+        if replacement.plans is not None:
+            self._plans[character] = replacement.plans
 
     def _create_replacement(
         self, character: match_state.Character
@@ -404,6 +429,11 @@ class Game:
             max_calls=self._ai_settings.max_calls,
             seed=chance.getrandbits(_SEED_BITS),
             calls_used=self._calls_used.get(own, 0),
+            topics={
+                number: topic.group
+                for number, topic in enumerate(self.match.topics, 1)
+            },
+            plans=self._plans.get(own),
         )
         walker = walkers.Walker(
             self._habits.get(own, habits_lib.Habits()),
@@ -415,6 +445,7 @@ class Game:
             walker,
             look=lambda: self._look(participant),
             act=lambda action: self._submit(own, action),
+            chance=random.Random(chance.getrandbits(_SEED_BITS)),
         )
 
     def _look(

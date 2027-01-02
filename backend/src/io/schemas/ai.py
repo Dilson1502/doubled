@@ -3,6 +3,30 @@
 from src.io.schemas import wire
 
 
+class TopicPlan(wire.WireModel):
+    """Hold what the model wants to answer to the topic of a round.
+
+    Attributes:
+        round: The round.
+        name: Whom it names.
+        reason: Why, for when somebody asks.
+    """
+
+    round: int
+    name: str
+    reason: str
+
+
+class TopicPlans(wire.WireModel):
+    """Hold what the model wants to answer to all the topics that are left.
+
+    Attributes:
+        answers: One for each round.
+    """
+
+    answers: tuple[TopicPlan, ...]
+
+
 class AiTurn(wire.WireModel):
     """Hold the answer of the model, once it has been validated.
 

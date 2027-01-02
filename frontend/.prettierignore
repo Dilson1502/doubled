@@ -1,3 +1,4 @@
 dist
 node_modules
 src/protocol.ts
+src/i18n/topics.ts

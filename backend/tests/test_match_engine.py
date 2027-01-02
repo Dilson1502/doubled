@@ -11,6 +11,7 @@ from src.io.schemas import actions
 from src.io.schemas import events
 from src.io.schemas import names
 from src.io.schemas import station
+from src.io.schemas import views
 from src.transforms import match_engine
 from src.transforms import match_state
 from src.transforms import player_events
@@ -80,6 +81,7 @@ def test_the_phases_follow_each_other_until_the_last_round() -> None:
         match = match_engine.advance(match, match.phase_ends_at_ms).match
     durations: tuple[tuple[names.Phase, int], ...] = (
         ("map", 75_000),
+        ("topic", 20_000),
         ("meeting", 90_000),
         ("vote", 20_000),
         ("result", 15_000),
@@ -139,23 +141,103 @@ def test_nobody_walks_to_a_wall_or_out_of_the_map() -> None:
         )
 
 
-def test_a_room_is_repaired_once_per_round_without_moving() -> None:
-    match = match_tools.create_match(5, 0)
-    one, two = match.characters[0].id, match.characters[1].id
-    match = match_tools.send(match, {one: "kitchen", two: "kitchen"})
+def test_two_players_repair_a_room_once_per_round_without_moving() -> None:
+    match = match_tools.create_match(6, 0)
+    one, two, three = (c.id for c in match.characters[:3])
+    match = match_tools.send(match, dict.fromkeys((one, two), "kitchen"))
     repair = actions.Repair(id="a")
     match = match_tools.act(match, one, repair)
-    match = match_tools.act(
-        match, one, actions.Move(id="a", to=station.Tile(12, 3)), 4_000
-    )
-    match = match_tools.wait(match, 6_000)
-    assert match.repairs == 0
-    match = match_tools.act(match, one, repair)
-    match = match_tools.act(match, two, repair, 1_000)
-    assert match_tools.wait(match, 3_999).repairs == 0
-    match = match_tools.wait(match, 8_000)
+    assert match_tools.wait(match, 20_000).repairs == 0
+    match = match_tools.act(match, two, repair)
+    for who in (one, two):
+        moved = match_tools.act(
+            match, who, actions.Move(id="a", to=station.Tile(12, 3)), 4_000
+        )
+        assert match_tools.wait(moved, 6_000).repairs == 0
+    assert match_tools.wait(match, 4_999).repairs == 0
+    match = match_tools.wait(match, 5_000)
     assert match.repairs == 1
     assert _reject(match, match_state.Participant(two), repair) == "not_allowed"
+    match = match_tools.send(match, {three: "kitchen"})
+    late = match_state.Participant(three)
+    assert _reject(match, late, repair) == "not_allowed"
+
+
+def test_a_third_player_cannot_join_a_pair() -> None:
+    match = match_tools.create_match(6, 0)
+    one, two, three = (c.id for c in match.characters[:3])
+    match = match_tools.send(match, dict.fromkeys((one, two, three), "kitchen"))
+    match = match_tools.repair_together(match, one, two)
+    who = match_state.Participant(three)
+    assert _reject(match, who, actions.Repair(id="a")) == "not_allowed"
+
+
+def test_whoever_is_in_the_room_sees_the_repair_and_nobody_else() -> None:
+    match = match_tools.create_match(6, 0)
+    one, two, far = (c.id for c in match.characters[:3])
+    match = match_tools.send(match, dict.fromkeys((one, two), "kitchen"))
+
+    def show(character_id: str) -> views.RoomRepair | None:
+        """Show the repair that a character sees.
+
+        Args:
+            character_id: The character.
+
+        Returns:
+            The repair.
+        """
+        viewer = match_state.Participant(character_id)
+        return player_view.build_view(match, viewer).room_repair
+
+    match = match_tools.act(match, one, actions.Repair(id="a"))
+    asked = views.RoomRepair(characters=(one,), ends_at_ms=None)
+    assert (show(two), show(far)) == (asked, None)
+    match = match_tools.act(match, two, actions.Repair(id="a"))
+    seen = show(one)
+    assert seen and set(seen.characters) == {one, two}
+    assert seen.ends_at_ms == match.now_ms + rules.REPAIR_S * _SECOND
+    assert show(far) is None
+
+
+def test_few_players_repair_alone_but_slower() -> None:
+    match = match_tools.create_match(4, 0)
+    one, two = match.characters[0].id, match.characters[1].id
+    match = match_tools.send(match, dict.fromkeys((one, two), "kitchen"))
+    match = match_tools.act(match, one, actions.Repair(id="a"))
+    assert match_tools.wait(match, 9_999).repairs == 0
+    assert match_tools.wait(match, 10_000).repairs == 1
+    helped = match_tools.act(match, two, actions.Repair(id="a"), 1_000)
+    assert match_tools.wait(helped, 5_000).repairs == 1
+    late = match_tools.act(match, two, actions.Repair(id="a"), 8_000)
+    assert match_tools.wait(late, 2_000).repairs == 1
+
+
+def test_a_secret_elimination_does_not_show_in_the_repairs() -> None:
+    match, impostor, victim = _leave_alone(
+        match_tools.skip_to(match_tools.create_match(5, 0), "map")
+    )
+    match = match_tools.act(
+        match, impostor.id, actions.Eliminate(id="a", target=victim)
+    )
+    match = match_tools.act(match, impostor.id, actions.Repair(id="a"))
+    # Ask for help although four are left: nobody knows it until the meeting.
+    own = match_state.get_character(match, impostor.id)
+    assert (own.is_asking_for_help, own.repair_ends_at_ms) == (True, None)
+
+
+def test_a_repair_protects_from_the_impostor() -> None:
+    match, impostor, victim = _leave_alone(
+        match_tools.skip_to(match_tools.create_match(6, 0), "map")
+    )
+    who = match_state.Participant(impostor.id)
+    eliminate = actions.Eliminate(id="a", target=victim)
+    asking = match_tools.act(match, victim, actions.Repair(id="a"))
+    match_tools.act(asking, impostor.id, eliminate)
+    match = match_tools.repair_together(match, victim, impostor.id)
+    assert _reject(match, who, eliminate) == "not_allowed"
+    assert _reject(match, who, actions.Sabotage(id="a")) == "not_allowed"
+    match = match_tools.wait(match, 5_000)
+    match_tools.act(match, impostor.id, eliminate)
 
 
 def test_nobody_repairs_or_sabotages_the_hallway() -> None:
@@ -165,22 +247,21 @@ def test_nobody_repairs_or_sabotages_the_hallway() -> None:
         assert _reject(match, who, action) == "not_allowed"
 
 
-def test_a_sabotage_undoes_two_repairs_and_uses_the_action() -> None:
-    match = match_tools.create_match(5, 0)
+def test_a_sabotage_undoes_a_repair_and_uses_the_action() -> None:
+    match = match_tools.create_match(7, 0)
     impostor = match_tools.get_impostor(match).id
-    crew = match_tools.list_crew(match)
+    crew = [c.id for c in match_tools.list_crew(match)]
     rooms: tuple[names.Room, ...] = ("kitchen", "engines", "storage")
     match = match_tools.send(
         match,
-        {c.id: room for c, room in zip(crew, rooms, strict=False)}
-        | {impostor: "laboratory"},
+        dict(zip(crew, rooms * 2, strict=True)) | {impostor: "laboratory"},
     )
-    for character in crew[:3]:
-        match = match_tools.act(match, character.id, actions.Repair(id="a"))
+    for one, other in zip(crew[:3], crew[3:], strict=True):
+        match = match_tools.repair_together(match, one, other)
     match = match_tools.wait(match, 5_000)
     before = match
     match = match_tools.act(match, impostor, actions.Sabotage(id="a"))
-    assert (before.repairs, match.repairs) == (3, 1)
+    assert (before.repairs, match.repairs) == (3, 2)
     for viewer in match_tools.list_participants(match):
         found = player_events.build_events(before, [match], viewer, 1, 1)
         assert isinstance(found[0], events.RepairsChanged)
@@ -354,7 +435,7 @@ def test_half_of_the_players_bring_the_meeting_forward() -> None:
         match = match_tools.act(match, character_id, ask)
     assert match.phase == "map"
     match = match_tools.act(match, ids[3], ask)
-    assert (match.phase, match.round) == ("meeting", 1)
+    assert (match.phase, match.round) == ("topic", 1)
 
 
 def test_a_wrong_accusation_only_costs_a_life_to_its_voters() -> None:
@@ -578,22 +659,17 @@ def test_only_who_is_not_playing_predicts() -> None:
 
 def test_the_clue_of_a_match_without_ai_waits_for_the_meeting() -> None:
     match = match_tools.create_match(6, 0, lives=3)
-    rooms: tuple[names.Room, ...] = (
-        "laboratory",
-        "kitchen",
-        "engines",
-        "storage",
+    crew = [c.id for c in match_tools.list_crew(match)]
+    goal = match.limits.repairs_goal
+    match = dataclasses.replace(match, repairs=goal - 1)
+    match = match_tools.skip_to(match, "map")
+    match = match_tools.send(match, dict.fromkeys(crew[:2], "storage"))
+    match = match_tools.repair_together(match, crew[0], crew[1])
+    match = match_tools.send(
+        match_tools.wait(match, 5_000), {crew[1]: "kitchen"}
     )
-    for _ in range(2):
-        crew = [c.id for c in match_tools.list_crew(match)]
-        match = match_tools.send(match, dict(zip(crew, rooms, strict=False)))
-        for character_id in crew[:4]:
-            match = match_tools.act(match, character_id, actions.Repair(id="a"))
-        match = match_tools.wait(match, 5_000)
-        if match.round == 1:
-            match = match_tools.skip_to(match, "map")
     viewer = match_state.Participant(crew[4])
-    assert match.repairs == rules.REPAIRS_GOAL
+    assert match.repairs == goal
     assert player_view.build_view(match, viewer).clue is None
     impostor = match_tools.get_impostor(match).id
     match = match_tools.send(match, {impostor: "kitchen"})
@@ -632,11 +708,19 @@ def test_two_characters_who_cross_a_door_together_see_each_other() -> None:
 
 def test_two_last_repairs_at_the_same_time_stop_at_the_goal() -> None:
     match = match_tools.create_match(5, 0)
-    one, two = match.characters[0].id, match.characters[1].id
-    match = match_tools.send(match, {one: "kitchen", two: "storage"})
-    match = dataclasses.replace(match, repairs=rules.REPAIRS_GOAL - 1)
-    for character_id in (one, two):
-        match = match_tools.act(match, character_id, actions.Repair(id="a"))
+    one, two, three, four = (c.id for c in match.characters[:4])
+    places: dict[str, names.Room] = {
+        one: "kitchen",
+        two: "kitchen",
+        three: "storage",
+        four: "storage",
+    }
+    goal = match.limits.repairs_goal
+    match = dataclasses.replace(
+        match_tools.send(match, places), repairs=goal - 1
+    )
+    match = match_tools.repair_together(match, one, two)
+    match = match_tools.repair_together(match, three, four)
     match = match_tools.wait(match, 5_000)
-    assert match.repairs == rules.REPAIRS_GOAL
+    assert match.repairs == goal
     assert match.current.repaired == {"kitchen", "storage"}

@@ -4,6 +4,7 @@ It reads the view of its character, like a person, and only gives back what to
 say or to vote: the rules check it like any other action.
 """
 
+from collections.abc import Mapping
 import dataclasses
 import random
 import re
@@ -46,6 +47,10 @@ _GAPS_S: Final[dict[shape.Task, float]] = {
 }
 _CHAT_TIMEOUT_S: Final = 6.0
 _VOTE_TIMEOUT_S: Final = 10.0
+# Prepare the topics before the time to answer the first one ends.
+_TOPIC_PRIORITY: Final[llm.Priority] = 1
+_TOPIC_TIMEOUT_S: Final = 12.0
+_TOPIC_MARGIN_S: Final = 4.0
 # Leave time to deliver the votes before the phase ends.
 _VOTE_MARGIN_S: Final = 2.0
 # Say nothing when the phase is about to end.
@@ -95,6 +100,8 @@ class AiPlayer:
     Attributes:
         calls_used: Calls that were sent to the model. Save it to continue
             after a restart.
+        plans: What to answer to the topic of each round, or nothing until the
+            model is asked. Save it too, to ask only once in a match.
     """
 
     def __init__(
@@ -107,6 +114,8 @@ class AiPlayer:
         max_calls: int,
         seed: int,
         calls_used: int = 0,
+        topics: Mapping[int, str] | None = None,
+        plans: dict[int, ai.TopicPlan] | None = None,
     ) -> None:
         """Create the player at the moment of the replacement.
 
@@ -118,8 +127,12 @@ class AiPlayer:
             max_calls: Calls for the whole match.
             seed: Start of the random numbers.
             calls_used: Calls sent before a restart.
+            topics: Topic of the group in each round.
+            plans: Answers prepared before a restart.
         """
         self.calls_used = calls_used
+        self.plans = plans
+        self._topics = dict(topics or {})
         self._gate = gate
         self._persona = persona
         self._room_id = room_id
@@ -205,6 +218,68 @@ class AiPlayer:
             return None
         now_ms = view.now_ms + int((time.monotonic() - started) * _MS_PER_S)
         return self._compute_speech(view, text, heard_ms, now_ms)
+
+    async def answer_topic(self, view: views.PlayerView) -> str:
+        """Choose whom to name for the topic of the round.
+
+        The first time, one call prepares the answers of every round that is
+        left, so that the topics cost a single call in the whole match.
+
+        Args:
+            view: What the character sees now.
+
+        Returns:
+            Identifier of a character. It is a random one when the model did
+            not give a valid name.
+        """
+        if self.plans is None:
+            self.plans = await self._prepare_topics(view)
+        friends = prompts.list_friends(view)
+        plan = self.plans.get(view.round)
+        if plan and plan.name in friends:
+            return plan.name
+        # Choose somebody in play, as most people do.
+        candidates = prompts.list_candidates(view) or friends
+        return self._random.choice(sorted(candidates))
+
+    async def _prepare_topics(
+        self, view: views.PlayerView
+    ) -> dict[int, ai.TopicPlan]:
+        """Ask the model for the answers to all the topics that are left.
+
+        Args:
+            view: What the character sees now.
+
+        Returns:
+            The valid answers, by round.
+        """
+        asked = {
+            number: topic
+            for number, topic in self._topics.items()
+            if number >= view.round
+        }
+        if not asked or self.calls_used >= self._max_calls:
+            return {}
+        result = await self._gate.ask(
+            llm.LlmCall(
+                room_id=self._room_id,
+                character=self._persona.character,
+                control=self._control,
+                priority=_TOPIC_PRIORITY,
+                expires_at_ms=view.phase_ends_at_ms
+                - int(_TOPIC_MARGIN_S * _MS_PER_S),
+                request=prompts.build_topic_request(
+                    view, self._persona, asked, _TOPIC_TIMEOUT_S
+                ),
+            )
+        )
+        if result.outcome != "discarded":
+            self.calls_used += 1
+        if result.reply is None:
+            return {}
+        return answers.read_plans(
+            result.reply.text, asked.keys(), prompts.list_friends(view)
+        )
 
     async def vote(self, view: views.PlayerView) -> Ballot:
         """Decide both votes. Call it once, when the vote starts.
@@ -374,6 +449,7 @@ class AiPlayer:
                     tuple(self._sightings),
                     task,
                     timeout_s,
+                    (self.plans or {}).get(view.round),
                 ),
             )
         )

@@ -8,13 +8,22 @@ MAX_PLAYERS: Final = 8
 
 MAP_S: Final = 75
 ENCOUNTER_S: Final = 30
+# Answer the topic of the round just before the meeting.
+TOPIC_S: Final = 20
 MEETING_S: Final = 90
 VOTE_S: Final = 20
 RESULT_S: Final = 15
 
+# Repair in pairs. With this many players in play, one can also do it alone.
 REPAIR_S: Final = 5
-REPAIRS_GOAL: Final = 8
-REPAIRS_LOST_BY_SABOTAGE: Final = 2
+REPAIR_ALONE_S: Final = 10
+MAX_PLAYERS_TO_REPAIR_ALONE: Final = 4
+REPAIRS_LOST_BY_SABOTAGE: Final = 1
+# Set the repairs that give the clue, by the rounds of the match.
+REPAIRS_GOALS: Final = {3: 4, 5: 6}
+# Give the impostor another topic in this many rounds, by the rounds of the
+# match. The more there are, the sooner the group finds the impostor.
+ROUNDS_WITH_OTHER_TOPIC: Final = {3: 2, 5: 3}
 FIRST_ROUND_WITH_ELIMINATIONS: Final = 2
 
 # Remove from the game whoever does not come back in this time.
@@ -55,6 +64,16 @@ class MatchRules:
     has_impostor: bool
     max_eliminations: int
     default_lives: int
+
+    @property
+    def repairs_goal(self) -> int:
+        """Return the repairs that give the clue."""
+        return REPAIRS_GOALS[self.rounds]
+
+    @property
+    def other_topics(self) -> int:
+        """Return the rounds where the impostor gets another topic."""
+        return ROUNDS_WITH_OTHER_TOPIC[self.rounds] if self.has_impostor else 0
 
 
 _WITHOUT_AI = {

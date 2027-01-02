@@ -9,6 +9,7 @@ from src.io.schemas import names
 from src.io.schemas import station
 from src.transforms import match_state
 from src.transforms import phases
+from src.transforms import topics
 from src.transforms import voting
 from src.transforms import walking
 
@@ -96,6 +97,37 @@ def forget_encounters(
     )
 
 
+def stop_repair(
+    match: match_state.Match, character_id: str
+) -> match_state.Match:
+    """Stop the repair of a character, and of whoever repairs with it.
+
+    Args:
+        match: State of the match.
+        character_id: Who moves or leaves.
+
+    Returns:
+        The new state.
+    """
+    stopped = {
+        character_id,
+        match_state.get_character(match, character_id).repair_partner,
+    }
+    return match_state.replace_characters(
+        match,
+        [
+            dataclasses.replace(
+                c,
+                is_asking_for_help=False,
+                repair_ends_at_ms=None,
+                repair_partner=None,
+            )
+            for c in match.characters
+            if c.id in stopped
+        ],
+    )
+
+
 def _move(
     match: match_state.Match,
     actor: match_state.Character,
@@ -122,10 +154,8 @@ def _move(
     walk = match_state.Walk(path, match.now_ms) if len(path) > 1 else None
     if walk is None and not walking.is_walking(actor, match.now_ms):
         return match
-    moved = dataclasses.replace(
-        actor, tile=origin, walk=walk, repair_ends_at_ms=None
-    )
-    return match_state.replace_characters(match, [moved])
+    moved = dataclasses.replace(actor, tile=origin, walk=walk)
+    return stop_repair(match_state.replace_characters(match, [moved]), actor.id)
 
 
 def _talk(
@@ -144,8 +174,13 @@ def _talk(
 
     Returns:
         The new state.
+
+    Raises:
+        RejectedError: If the rules do not allow it.
     """
     _require_phase(match, "map", "meeting")
+    if topics.is_quoting(match, actor.id, text):
+        raise RejectedError("quotes_topic")
     zone = actor.zone if match.phase == "map" else None
     listeners = match_state.list_in_play(match)
     if zone:
@@ -168,41 +203,90 @@ def _talk(
     return dataclasses.replace(match, lines=(*match.lines, line))
 
 
+def can_repair_alone(match: match_state.Match) -> bool:
+    """Tell whether few players are left, so that one is enough to repair.
+
+    Args:
+        match: State of the match.
+
+    Returns:
+        Whether they are few. Count whoever was eliminated in secret: the
+        answer would reveal it.
+    """
+    known = [
+        c
+        for c in match.characters
+        if c.status == "in_play" or c.id in match.unannounced
+    ]
+    return len(known) <= rules.MAX_PLAYERS_TO_REPAIR_ALONE
+
+
 def _repair(
     match: match_state.Match, actor: match_state.Character
 ) -> match_state.Match:
-    """Stop and start to repair the room.
+    """Stop, and help to repair the room or ask for help.
 
     Args:
         match: State of the match.
         actor: Who asks.
 
     Returns:
-        The new state.
+        The new state. The repair starts when there are two, or at once when
+        few players are left.
     """
     _require_phase(match, "map")
     _require(actor.zone != "hallway")
     _require(actor.zone not in match.current.repaired)
-    _require(match.repairs < rules.REPAIRS_GOAL)
+    _require(match.repairs < match.limits.repairs_goal)
     if actor.repair_ends_at_ms is not None:
         return match
-    started = dataclasses.replace(
-        actor,
-        tile=walking.locate(actor, match.now_ms),
-        walk=None,
-        repair_ends_at_ms=match.now_ms + rules.REPAIR_S * _MS,
+    others = [
+        c
+        for c in match_state.list_in_zone(match, actor.zone)
+        if c.id != actor.id
+    ]
+    _require(not any(c.repair_partner for c in others))
+    partner = next(
+        (c for c in others if c.is_asking_for_help or c.repair_ends_at_ms), None
     )
-    return match_state.replace_characters(match, [started])
+    started = dataclasses.replace(
+        actor, tile=walking.locate(actor, match.now_ms), walk=None
+    )
+    if partner is None:
+        if can_repair_alone(match):
+            ends_at_ms = match.now_ms + rules.REPAIR_ALONE_S * _MS
+            started = dataclasses.replace(
+                started, is_asking_for_help=False, repair_ends_at_ms=ends_at_ms
+            )
+        else:
+            started = dataclasses.replace(started, is_asking_for_help=True)
+        return match_state.replace_characters(match, [started])
+    ends_at_ms = match.now_ms + rules.REPAIR_S * _MS
+    if partner.repair_ends_at_ms is not None:
+        # Help somebody who started alone: never make them wait longer.
+        ends_at_ms = min(ends_at_ms, partner.repair_ends_at_ms)
+    return match_state.replace_characters(
+        match,
+        [
+            dataclasses.replace(
+                one,
+                is_asking_for_help=False,
+                repair_ends_at_ms=ends_at_ms,
+                repair_partner=other.id,
+            )
+            for one, other in ((started, partner), (partner, started))
+        ],
+    )
 
 
 def end_repair(
     match: match_state.Match, actor: match_state.Character
 ) -> match_state.Match:
-    """Count a repair. The other ones in the same room are not needed anymore.
+    """Count a repair. Nobody needs help in that room anymore.
 
     Args:
         match: State of the match.
-        actor: The first one to finish.
+        actor: One of those who finish.
 
     Returns:
         The new state.
@@ -211,18 +295,24 @@ def end_repair(
     match = match_state.replace_characters(
         match,
         [
-            dataclasses.replace(c, repair_ends_at_ms=None)
+            dataclasses.replace(
+                c,
+                is_asking_for_help=False,
+                repair_ends_at_ms=None,
+                repair_partner=None,
+            )
             for c in match_state.list_in_zone(match, room)
         ],
     )
     if room == "hallway":
         return match
     # Stop at the goal: other rooms may finish the repairs that they started.
-    repairs = min(match.repairs + 1, rules.REPAIRS_GOAL)
+    goal = match.limits.repairs_goal
+    repairs = min(match.repairs + 1, goal)
     return dataclasses.replace(
         match,
         repairs=repairs,
-        is_clue_open=match.is_clue_open or repairs >= rules.REPAIRS_GOAL,
+        is_clue_open=match.is_clue_open or repairs >= goal,
         current=dataclasses.replace(
             match.current, repaired=match.current.repaired | {room}
         ),
@@ -243,6 +333,7 @@ def _sabotage(
     """
     _require_phase(match, "map")
     _require(actor.is_impostor and not match.current.has_acted)
+    _require(actor.repair_ends_at_ms is None)
     room = actor.zone
     if room == "hallway":
         raise RejectedError("not_allowed")
@@ -276,17 +367,23 @@ def _eliminate(
     _require(target != actor.id)
     together = {c.id for c in match_state.list_in_zone(match, actor.zone)}
     _require(together == {actor.id, target})
+    # Keep whoever repairs safe, and stop the impostor while repairing.
+    victim = match_state.get_character(match, target)
+    _require(actor.repair_ends_at_ms is None)
+    _require(victim.repair_ends_at_ms is None)
     match = _change_round(
         match, dataclasses.replace(match.current, has_acted=True)
     )
-    victim = match_state.get_character(match, target)
     if victim.is_ai:
         return dataclasses.replace(match, found_ais=match.found_ais | {target})
     match = match_state.replace_characters(
         match,
         [
             dataclasses.replace(
-                victim, status="eliminated", walk=None, repair_ends_at_ms=None
+                victim,
+                status="eliminated",
+                walk=None,
+                is_asking_for_help=False,
             )
         ],
     )
@@ -321,6 +418,27 @@ def _request_meeting(
     if voting.has_majority(len(requests & living), len(living)):
         return phases.end_phase(match)
     return match
+
+
+def _answer_topic(
+    match: match_state.Match, actor: match_state.Character, named: str
+) -> match_state.Match:
+    """Save whom a character names for the topic, or replace it.
+
+    Args:
+        match: State of the match.
+        actor: Who asks.
+        named: Any other character, even if it is out of the match.
+
+    Returns:
+        The new state.
+    """
+    _require_phase(match, "topic")
+    _require(named in {c.id for c in match.characters} - {actor.id})
+    answers = {**match.current.named, actor.id: named}
+    return _change_round(
+        match, dataclasses.replace(match.current, named=answers)
+    )
 
 
 def _vote(
@@ -364,7 +482,7 @@ def _check_prediction(
         participant: Who asks.
         accused: Whom they think that the group will accuse.
     """
-    _require_phase(match, "map", "meeting", "vote")
+    _require_phase(match, "map", "topic", "meeting", "vote")
     own = match_state.get_character(match, participant.character)
     _require(not participant.is_ai)
     _require(own.is_ai or own.status != "in_play")
@@ -431,6 +549,8 @@ def apply_action(
             changed = _eliminate(match, actor, action.target)
         case actions.RequestMeeting():
             changed = _request_meeting(match, actor)
+        case actions.AnswerTopic():
+            changed = _answer_topic(match, actor, action.named)
         case actions.Vote():
             ballot = match_state.Ballot(action.impostor, action.ai)
             changed = _vote(match, actor, ballot)

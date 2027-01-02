@@ -31,6 +31,7 @@ from src.services.rooms import game as games
 from src.services.rooms import intake as intakes
 from src.transforms import match_engine
 from src.transforms import match_state
+from src.transforms import topics
 
 _MS: Final = 1000
 _SEED_BYTES: Final = 32
@@ -139,6 +140,8 @@ class LiveRoom:
         self._has_lost_room = False
         self._has_released_quota = False
         self._is_over = False
+        # Forget it with the process: repeating a topic harms nobody.
+        self._used_topics: frozenset[str] = frozenset()
         self._task = asyncio.create_task(self._run())
 
     # Answer the rest of the server.
@@ -781,6 +784,7 @@ class LiveRoom:
                     room.ais,
                     secrets.token_hex(_SEED_BYTES),
                     self._shared.read_clock(),
+                    self._used_topics,
                 )
             )
             if not await self._shared.rooms.save_state(
@@ -849,6 +853,9 @@ class LiveRoom:
         await self._shared.keeper.release(self._id)
         await self._finish_copy()
         await self._open_again(self._lease)
+        self._used_topics = topics.remember_topics(
+            self._used_topics, self._game.match.topics
+        )
         self._game.stop()
         self._game = None
         self._lease = None

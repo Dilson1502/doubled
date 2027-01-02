@@ -111,6 +111,44 @@ class ChatLine(wire.WireModel):
     said_at_ms: int
 
 
+class RoomRepair(wire.WireModel):
+    """Show the repair of the room where this player is.
+
+    Attributes:
+        characters: Who repairs, or who asks for help.
+        ends_at_ms: When it ends if they do not move, or nothing while somebody
+            waits for help.
+    """
+
+    characters: tuple[str, ...]
+    ends_at_ms: int | None
+
+
+class TopicAnswer(wire.WireModel):
+    """Show whom a character named, without the topic.
+
+    Attributes:
+        character: Identifier of who answered.
+        named: Identifier of whom they named, or nothing without an answer.
+    """
+
+    character: str
+    named: str | None
+
+
+class BothTopics(wire.WireModel):
+    """Show both topics of a round to whoever sees everything.
+
+    Attributes:
+        group: Topic of the group.
+        impostor: Topic of the impostor, which may be the same, or nothing when
+            there is none in play.
+    """
+
+    group: str
+    impostor: str | None
+
+
 class Secrets(wire.WireModel):
     """Show what only this player knows.
 
@@ -125,6 +163,12 @@ class Secrets(wire.WireModel):
             for everybody else.
         impostor: Character of the impostor, when this player knows it.
         ais: Characters that an AI controls, among the ones this player knows.
+        topic: Topic of their character in this round, since it is asked.
+        has_other_topic: Whether the topic is not the one of the group. Only
+            the impostor learns it, and never learns the other topic.
+        topic_answer: Whom their character has named in this round.
+        both_topics: Both topics of this round, only for whoever is out of the
+            match.
     """
 
     character: str
@@ -135,6 +179,10 @@ class Secrets(wire.WireModel):
     can_act: bool
     impostor: str | None
     ais: tuple[str, ...]
+    topic: str | None = None
+    has_other_topic: bool = False
+    topic_answer: str | None = None
+    both_topics: BothTopics | None = None
 
 
 class PlayerView(wire.WireModel):
@@ -160,6 +208,11 @@ class PlayerView(wire.WireModel):
             character ends, or nothing before its first line and outside of the
             map. After that time nobody there can talk until somebody comes or
             goes.
+        room_repair: What is being repaired where this character is, or nothing.
+        other_topics: Rounds of the match where the impostor gets another
+            topic. Nobody is told which ones.
+        answers: Whom each character named in this round, once all of them are
+            shown at the same time.
         votes: Enemies that the group still votes for. One leaves the list when
             the group finds it, so a browser that comes back knows what to ask.
         own: What only this player knows.
@@ -179,6 +232,9 @@ class PlayerView(wire.WireModel):
     clue: names.Zone | None
     repaired_rooms: tuple[names.Room, ...]
     encounter_ends_at_ms: int | None = None
+    room_repair: RoomRepair | None = None
+    other_topics: int = 0
+    answers: tuple[TopicAnswer, ...] = ()
     votes: tuple[names.EnemyRole, ...]
     own: Secrets
     characters: tuple[PublicCharacter, ...]
