@@ -601,7 +601,7 @@
 
 /* Keep the same height for the three notes: the screen must not move. */
 .topic-note {
-  min-height: 76px;
+  min-height: 52px;
   color: var(--text-soft);
   font-size: 23px;
   line-height: 1.1;
@@ -668,13 +668,13 @@
 
 .answers li {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
   min-width: 0;
-  padding: 6px 8px;
+  padding: 6px;
   background: var(--background-deep);
-  font-size: 23px;
-  line-height: 1;
+  font-size: 21px;
+  line-height: 1.2;
 }
 
 .answers li > svg {
@@ -682,12 +682,14 @@
 }
 
 .answers li > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.answers li > span:nth-of-type(1) {
-  flex: 1;
+/* Shorten first the name of who answers: its character is beside it. */
+.answers li > span:last-child {
+  flex-shrink: 0.2;
 }
 
 .past-topic {

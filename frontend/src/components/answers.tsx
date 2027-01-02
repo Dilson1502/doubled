@@ -11,7 +11,7 @@ import {findCharacter} from '../services/match.ts';
 import {Character} from './character.tsx';
 import {COLORS} from './colors.ts';
 
-const SIZE = 28;
+const SIZE = 20;
 const ARROW = 'M2 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-2h1v-1h1v-1h-1v-1h-1z';
 
 /**
@@ -59,7 +59,7 @@ export function Answers({
               <path d={ARROW} fill="#f4ecd8" />
             </svg>
             {named === null ? (
-              <span className="soft">{texts.noAnswer}</span>
+              <span className="soft">{texts.nobody}</span>
             ) : (
               write(named)
             )}

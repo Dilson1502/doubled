@@ -47,7 +47,7 @@ export function Topic({match, maxLives, onAct}: Props): ReactElement {
         </>
       }
     >
-      <div className="stack-14">
+      <div className="stack-12">
         <h1 className="title title-15 soft">{texts.topicTitle}</h1>
         <p className="topic">{own.topic && getTopic(own.topic, language)}</p>
         <p className="topic-note">{note}</p>

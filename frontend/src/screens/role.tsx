@@ -61,7 +61,7 @@ export function Role({match, onContinue}: Props): ReactElement {
         />
         <p className="role-goal">{explainGoal(view, texts)}</p>
         {view.other_topics > 0 && (
-          <p className="soft">
+          <p className="hint">
             {texts.topicWarning(view.other_topics, view.rounds)}
           </p>
         )}

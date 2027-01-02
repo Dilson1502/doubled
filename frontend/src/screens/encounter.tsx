@@ -11,7 +11,11 @@ import {ChatForm, ChatLog} from '../components/chat.tsx';
 import {Clock} from '../components/clock.tsx';
 import {ROOM_COLORS} from '../components/colors.ts';
 import {RepairButton} from '../components/repair_button.tsx';
-import {RepairInvitation, RepairProgress} from '../components/repair_panel.tsx';
+import {
+  RepairInvitation,
+  RepairProgress,
+  useInvitation,
+} from '../components/repair_panel.tsx';
 import {COUNTDOWN_MS, useNow} from '../components/use_now.ts';
 import {useLanguage} from '../i18n/index.ts';
 import type {Station} from '../protocol.ts';
@@ -72,6 +76,7 @@ export function Encounter({
   const isAlone = people.length === 1;
   const size = chooseSize(people.length + 1, isImpostor);
   const colors = ROOM_COLORS[zone];
+  const {asking, refuse} = useInvitation(match);
   const isBusy = isRepairing(match, own.character);
   const isSafe = first !== undefined && isRepairing(match, first.id);
   const canEliminate =
@@ -177,10 +182,18 @@ export function Encounter({
           {texts.waitHere}
         </p>
       )}
-      <RepairInvitation match={match} onAct={onAct} />
+      {asking !== null && (
+        <RepairInvitation
+          name={findCharacter(match, asking).name}
+          onHelp={() => onAct({type: 'repair'})}
+          onRefuse={refuse}
+        />
+      )}
       <div className="pair encounter-actions">
-        <RepairButton station={station} match={match} onAct={onAct} />
-        <Button isSmall isWide={!isInRoom} onPress={onLeave}>
+        {asking === null && (
+          <RepairButton station={station} match={match} onAct={onAct} />
+        )}
+        <Button isSmall isWide={!isInRoom || asking !== null} onPress={onLeave}>
           {texts.leave}
         </Button>
       </div>
