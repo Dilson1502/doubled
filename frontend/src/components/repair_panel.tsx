@@ -60,7 +60,7 @@ export function RepairProgress({
 
 /** Say who asks this player for help, if somebody does. */
 interface Invitation {
-  /** Identifier of who asks, or null when nobody does or the answer was no. */
+  /** Identify who asks, or null when nobody does or the answer was no. */
   readonly asking: string | null;
   /** Say no. Whoever asks is not told. */
   readonly refuse: () => void;
