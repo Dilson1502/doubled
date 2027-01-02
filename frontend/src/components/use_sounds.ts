@@ -6,12 +6,7 @@
 import {useEffect, useRef} from 'react';
 
 import type {LobbyView} from '../protocol.ts';
-import {
-  hushMusic,
-  isAudioReady,
-  keepMusic,
-  unlockAudio,
-} from '../services/audio.ts';
+import {isAudioReady, keepMusic, unlockAudio} from '../services/audio.ts';
 import {playCue, playTimedCues} from '../services/cues.ts';
 import type {GameState, MatchState} from '../services/game.ts';
 import {chooseTrack, listCountdown, listFootsteps} from '../services/music.ts';
@@ -46,12 +41,12 @@ function useTouches(match: MatchState | null): void {
   useEffect(() => {
     const unlock = () => void unlockAudio();
     const answer = (event: MouseEvent) => {
-      const audio = unlockAudio();
+      const context = unlockAudio();
       const {target} = event;
-      if (!audio || !(target instanceof Element)) return;
+      if (!context || !(target instanceof Element)) return;
       if (!target.closest(TOUCHABLE) || isPrivacyNeeded(latest.current)) return;
       // Wait for the first touch to turn the sound on.
-      void audio.context.resume().then(() => playCue('tap'));
+      void context.resume().then(() => playCue('tap'));
     };
     // Attend it before the buttons, which may remove themselves.
     document.addEventListener('click', answer, true);
@@ -113,7 +108,7 @@ function useMatchSounds(match: MatchState | null, isElsewhere: boolean): void {
       plannedUntil = to;
       const wait = (from - now) / SECOND_MS;
       const known = current && readPublicMatch(current);
-      if (known) playTimedCues(listCountdown(known, from, to), wait, 'music');
+      if (known) playTimedCues(listCountdown(known, from, to), wait);
       const walk = current?.walks[current.view.own.character];
       if (walk && !isPrivacyNeeded(current)) {
         playTimedCues(listFootsteps(walk, from, to), wait);
@@ -153,18 +148,12 @@ function usePrivateSounds(match: MatchState | null): void {
 /**
  * Play everything that the game sounds like.
  * @param state What the screens draw.
- * @param isReading Whether the manual or the videos, which have a voice, are
- *     open.
  */
-export function useSounds(
-  {link, lobby, match}: GameState,
-  isReading: boolean,
-): void {
+export function useSounds({link, lobby, match}: GameState): void {
   useTouches(match);
   useLobbySounds(match ? null : lobby);
   // Leave the match to the page that this player opened last.
   const isElsewhere = link === 'elsewhere';
   useMatchSounds(isElsewhere ? null : match, isElsewhere);
   usePrivateSounds(match);
-  useEffect(() => (isReading ? hushMusic() : undefined), [isReading]);
 }

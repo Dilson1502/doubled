@@ -36,9 +36,9 @@
 | The page starts in Spanish only if the browser is in Spanish | English for everybody else, and a button in every screen changes it |
 | The fonts are packages, served by nginx | The page makes no external requests |
 | The videos are drawn by the page, with captions | The language can change in the middle of one |
-| Their voice is synthetic, recorded once and kept in the page | The owner asked for it. It sounds the same in every phone and spends no calls. [VOICES.md](VOICES.md) has the licenses |
+| The videos have no voice | The owner prefers them so. Their captions and drawings explain everything |
 | The sounds and the music of the game are computed once from our own notes, and kept in the page | The owner chose this style, called Arcade, among four, and wants no problem with rights. [SOUNDS.md](SOUNDS.md) has their origin |
-| One mute button in the bar, and one volume in the help | They rule everything that goes out through `services/audio.ts`, and the voice of the videos too |
+| One mute button in the bar, and one volume in the help | They rule everything that goes out through `services/audio.ts` |
 | The screens only know the interface `Game` | The simulated match and the real one use the same screens |
 | The server moves the phases, so those buttons only show the time left | Nobody can end the meeting of the others |
 | Other ports than `groot` | Both can run at the same time |
@@ -88,8 +88,6 @@ These stay silent on purpose:
   whom, and so who eliminated somebody.
 - Every touch during a match: a message or a step without a touch before it
   would tell that an AI did it.
-
-The manual and the videos silence the music, because the videos have a voice.
 
 Everything that sounds is also on the screen, so the game works without sound.
 

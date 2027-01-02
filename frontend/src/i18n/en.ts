@@ -396,7 +396,7 @@ export const EN: typeof ES = {
     },
   },
 
-  // Tell the videos, which have a voice and captions.
+  // Tell the videos, which have captions instead of a voice.
   play: 'PLAY',
   pause: 'PAUSE',
   goBack: 'Back',

@@ -399,7 +399,7 @@ export const ES = {
     },
   },
 
-  // Tell the videos, which have a voice and captions.
+  // Tell the videos, which have captions instead of a voice.
   play: 'VER',
   pause: 'PAUSA',
   goBack: 'Volver',

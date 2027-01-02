@@ -182,7 +182,7 @@ export function App({
   const isConnected = link === 'open';
   const hasSeat = lobby !== null || match !== null;
   const overlay = overlays.at(-1);
-  useSounds(state, overlay === 'manual' || overlay === 'videos');
+  useSounds(state);
 
   useEffect(() => {
     document.documentElement.lang = language;
