@@ -17,6 +17,29 @@ export interface ActionRejected {
 
 export type Answer = string;
 
+/** Answer the topic of the round. The last answer before the end counts. */
+export interface AnswerTopic {
+  readonly v: 1;
+  readonly id: string;
+  readonly type: 'answer_topic';
+  readonly named: string;
+}
+
+/** Show whom each character named, all of them at the same time. */
+export interface AnswersShown {
+  readonly v: 1;
+  readonly gen: number;
+  readonly n: number;
+  readonly type: 'answers';
+  readonly answers: ReadonlyArray<TopicAnswer>;
+}
+
+/** Show both topics of a round to whoever sees everything. */
+export interface BothTopics {
+  readonly group: string;
+  readonly impostor: string | null;
+}
+
 /** Show a character that came into sight. */
 export interface CharacterAppeared {
   readonly v: 1;
@@ -68,7 +91,7 @@ export interface ChatLine {
 
 export type ChatText = string;
 
-export type ClientAction = Move | Talk | Repair | Sabotage | Eliminate | RequestMeeting | Vote | Predict | SetLanguage | Heartbeat;
+export type ClientAction = Move | Talk | Repair | Sabotage | Eliminate | RequestMeeting | AnswerTopic | Vote | Predict | SetLanguage | Heartbeat;
 
 export type Color = 'yellow' | 'pink' | 'blue' | 'green' | 'orange' | 'purple' | 'red' | 'white';
 
@@ -172,6 +195,7 @@ export interface MatchEnded {
   readonly type: 'ended';
   readonly crew_has_won: boolean;
   readonly enemies: ReadonlyArray<RevealedEnemy>;
+  readonly topics: ReadonlyArray<RevealedTopic>;
 }
 
 export type Mode = 'group' | 'solo';
@@ -191,7 +215,7 @@ export interface Move {
   readonly to: Tile;
 }
 
-export type Phase = 'map' | 'meeting' | 'vote' | 'result' | 'reveal';
+export type Phase = 'map' | 'topic' | 'meeting' | 'vote' | 'result' | 'reveal';
 
 /** Start a phase. */
 export interface PhaseStarted {
@@ -219,6 +243,9 @@ export interface PlayerView {
   readonly clue: Zone | null;
   readonly repaired_rooms: ReadonlyArray<Room>;
   readonly encounter_ends_at_ms: number | null;
+  readonly room_repair: RoomRepair | null;
+  readonly other_topics: number;
+  readonly answers: ReadonlyArray<TopicAnswer>;
   readonly votes: ReadonlyArray<EnemyRole>;
   readonly own: Secrets;
   readonly characters: ReadonlyArray<PublicCharacter>;
@@ -263,9 +290,9 @@ export interface QuotaProblem {
   readonly retry_at_ms: number;
 }
 
-export type RejectionCode = 'invalid_message' | 'not_allowed' | 'wrong_phase' | 'unreachable' | 'too_fast';
+export type RejectionCode = 'invalid_message' | 'not_allowed' | 'wrong_phase' | 'unreachable' | 'quotes_topic' | 'too_fast';
 
-/** Repair the room where the character is. */
+/** Ask for help to repair the room, or help whoever has asked for it. */
 export interface Repair {
   readonly v: 1;
   readonly id: string;
@@ -301,6 +328,14 @@ export interface RevealedEnemy {
   readonly lines: ReadonlyArray<ChatLine>;
 }
 
+/** Reveal the topics of a round. */
+export interface RevealedTopic {
+  readonly round: number;
+  readonly group: string;
+  readonly impostor: string | null;
+  readonly named: string | null;
+}
+
 export type Role = 'crew' | 'impostor' | 'ai';
 
 export type Room = 'laboratory' | 'kitchen' | 'engines' | 'storage';
@@ -309,6 +344,21 @@ export type Room = 'laboratory' | 'kitchen' | 'engines' | 'storage';
 export interface RoomOptions {
   readonly lives: number;
   readonly ais: number;
+}
+
+/** Show the repair of the room where this player is. */
+export interface RoomRepair {
+  readonly characters: ReadonlyArray<string>;
+  readonly ends_at_ms: number | null;
+}
+
+/** Tell who repairs or asks for help where this character is. */
+export interface RoomRepairChanged {
+  readonly v: 1;
+  readonly gen: number;
+  readonly n: number;
+  readonly type: 'room_repair';
+  readonly room_repair: RoomRepair | null;
 }
 
 /** Answer who created or joined a room. */
@@ -334,6 +384,10 @@ export interface Secrets {
   readonly can_act: boolean;
   readonly impostor: string | null;
   readonly ais: ReadonlyArray<string>;
+  readonly topic: string | null;
+  readonly has_other_topic: boolean;
+  readonly topic_answer: string | null;
+  readonly both_topics: BothTopics | null;
 }
 
 /** Update what only this player knows, such as being replaced. */
@@ -345,7 +399,7 @@ export interface SecretsChanged {
   readonly own: Secrets;
 }
 
-export type ServerEvent = LobbyChanged | ViewReplaced | PhaseStarted | CharacterWalked | CharacterAppeared | CharacterVanished | CharacterSpoke | EncounterChanged | RepairsChanged | StatusChanged | SecretsChanged | VotesCounted | MatchEnded | ActionRejected;
+export type ServerEvent = LobbyChanged | ViewReplaced | PhaseStarted | CharacterWalked | CharacterAppeared | CharacterVanished | CharacterSpoke | EncounterChanged | RepairsChanged | RoomRepairChanged | AnswersShown | StatusChanged | SecretsChanged | VotesCounted | MatchEnded | ActionRejected;
 
 /** Choose the language of this player only. Nobody else is told. */
 export interface SetLanguage {
@@ -397,6 +451,12 @@ export interface Tally {
 export interface Tile {
   readonly x: number;
   readonly y: number;
+}
+
+/** Show whom a character named, without the topic. */
+export interface TopicAnswer {
+  readonly character: string;
+  readonly named: string | null;
 }
 
 /** Replace everything that the browser knows. */

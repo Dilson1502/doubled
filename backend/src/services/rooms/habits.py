@@ -27,7 +27,8 @@ class Habits:
         moves_to_stops: How many of them were to the main tile of a room, as
             when somebody taps its name.
         repairs: Repairs that they started.
-        busy_until_ms: When their last walk or repair ended.
+        busy_until_ms: When their last walk or repair ended. Nobody knows how
+            long they will wait for help, so that time counts as a rest.
     """
 
     rests_ms: tuple[int, ...] = ()
@@ -84,11 +85,15 @@ def learn_action(
             moves_to_stops=habits.moves_to_stops + (action.to in _STOPS),
             busy_until_ms=match.now_ms + walk_ms,
         )
-    if isinstance(action, actions.Repair) and character.repair_ends_at_ms:
+    has_started = (
+        character.is_asking_for_help or character.repair_ends_at_ms is not None
+    )
+    if isinstance(action, actions.Repair) and has_started:
         return dataclasses.replace(
             _add_rest(habits, match),
             repairs=habits.repairs + 1,
-            busy_until_ms=character.repair_ends_at_ms,
+            busy_until_ms=character.repair_ends_at_ms
+            or match.now_ms + rules.REPAIR_S * _MS,
         )
     return habits
 

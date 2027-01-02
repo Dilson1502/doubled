@@ -11,7 +11,11 @@ import {ChatForm, ChatLog} from '../components/chat.tsx';
 import {Clock} from '../components/clock.tsx';
 import {ROOM_COLORS} from '../components/colors.ts';
 import {RepairButton} from '../components/repair_button.tsx';
-import type {RepairStart} from '../components/repair_button.tsx';
+import {
+  RepairInvitation,
+  RepairProgress,
+  useInvitation,
+} from '../components/repair_panel.tsx';
 import {COUNTDOWN_MS, useNow} from '../components/use_now.ts';
 import {useLanguage} from '../i18n/index.ts';
 import type {Station} from '../protocol.ts';
@@ -21,6 +25,8 @@ import {
   findCharacter,
   findOwn,
   getOwnZone,
+  getRepairStep,
+  isRepairing,
   listCompanions,
   listLines,
 } from '../services/match.ts';
@@ -45,8 +51,6 @@ function chooseSize(count: number, isImpostor: boolean): number {
 interface Props {
   readonly station: Station;
   readonly match: MatchState;
-  readonly repair: RepairStart | null;
-  readonly onRepair: (start: RepairStart) => void;
   readonly onAct: (action: ActionBody) => void;
   readonly onLeave: () => void;
 }
@@ -58,8 +62,6 @@ interface Props {
 export function Encounter({
   station,
   match,
-  repair,
-  onRepair,
   onAct,
   onLeave,
 }: Props): ReactElement {
@@ -74,11 +76,21 @@ export function Encounter({
   const isAlone = people.length === 1;
   const size = chooseSize(people.length + 1, isImpostor);
   const colors = ROOM_COLORS[zone];
+  const {asking, refuse} = useInvitation(match);
+  const isBusy = isRepairing(match, own.character);
+  const isSafe = first !== undefined && isRepairing(match, first.id);
   const canEliminate =
-    own.can_act && isAlone && round >= FIRST_ROUND_WITH_ELIMINATIONS;
+    own.can_act &&
+    !isBusy &&
+    !isSafe &&
+    isAlone &&
+    round >= FIRST_ROUND_WITH_ELIMINATIONS;
   const endsAt = match.view.encounter_ends_at_ms;
   const isOver = endsAt !== null && now + match.clockOffsetMs >= endsAt;
   const isInRoom = zone !== 'hallway';
+
+  let hint = own.can_act ? texts.oneAction : texts.actionUsed;
+  if (isBusy || isSafe) hint = texts.noActionInRepair;
 
   return (
     <main
@@ -101,6 +113,7 @@ export function Encounter({
           ))}
         </div>
       </div>
+      <RepairProgress match={match} />
       <ChatLog className="encounter-log" count={lines.length}>
         <p className="encounter-lead">
           {isAlone && first
@@ -126,6 +139,7 @@ export function Encounter({
       )}
       <ChatForm
         isClosed={isOver}
+        rejection={match.rejection}
         placeholder={texts.type}
         onSend={(text) => onAct({type: 'talk', text})}
       />
@@ -144,7 +158,7 @@ export function Encounter({
             <Button
               tone="outline"
               isSmall
-              isDisabled={!own.can_act || !isInRoom}
+              isDisabled={!own.can_act || !isInRoom || isBusy}
               onPress={() => onAct({type: 'sabotage'})}
             >
               {texts.sabotage}
@@ -160,19 +174,26 @@ export function Encounter({
               {texts.eliminate}
             </Button>
           </div>
-          <p className="hint">
-            {own.can_act ? texts.oneAction : texts.actionUsed}
-          </p>
+          <p className="hint">{hint}</p>
         </div>
       )}
-      <div className="pair encounter-actions">
-        <RepairButton
-          station={station}
-          match={match}
-          started={repair}
-          onRepair={onRepair}
+      {getRepairStep(match) === 'wait' && (
+        <p className="hint encounter-alert" role="status">
+          {texts.waitHere}
+        </p>
+      )}
+      {asking !== null && (
+        <RepairInvitation
+          name={findCharacter(match, asking).name}
+          onHelp={() => onAct({type: 'repair'})}
+          onRefuse={refuse}
         />
-        <Button isSmall isWide={!isInRoom} onPress={onLeave}>
+      )}
+      <div className="pair encounter-actions">
+        {asking === null && (
+          <RepairButton station={station} match={match} onAct={onAct} />
+        )}
+        <Button isSmall isWide={!isInRoom || asking !== null} onPress={onLeave}>
           {texts.leave}
         </Button>
       </div>

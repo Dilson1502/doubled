@@ -60,6 +60,11 @@ export function Role({match, onContinue}: Props): ReactElement {
           face={isImpostor ? 'impostor' : 'human'}
         />
         <p className="role-goal">{explainGoal(view, texts)}</p>
+        {view.other_topics > 0 && (
+          <p className="hint">
+            {texts.topicWarning(view.other_topics, view.rounds)}
+          </p>
+        )}
       </div>
       <div className="cards">
         {isImpostor && (

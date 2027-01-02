@@ -11,6 +11,7 @@ import type {
   Phase,
   PlayerView,
   RevealedEnemy,
+  RevealedTopic,
   Room,
   Secrets,
   ServerEvent,
@@ -24,11 +25,14 @@ import {EMPTY_STATE} from '../services/game.ts';
 import type {Game, GameState} from '../services/game.ts';
 import {
   FIRST_ROUND_WITH_ELIMINATIONS,
+  MAX_PLAYERS_TO_REPAIR_ALONE,
   MIN_PLAYERS,
+  REPAIR_ALONE_MS,
   REPAIR_MS,
   describeMatch,
+  getRepairStep,
 } from '../services/match.ts';
-import {findPath, getZone, isSameTile} from '../services/station_map.ts';
+import {findPath, getZone} from '../services/station_map.ts';
 import {
   BLUE,
   CAST,
@@ -36,10 +40,11 @@ import {
   ORANGE,
   OWN,
   PINK,
+  PURPLE,
   ROOMS,
   SMALL_TALK,
 } from './cast.ts';
-import {createLobby, createView, openScene} from './scenes.ts';
+import {createAnswers, createLobby, createView, openScene} from './scenes.ts';
 import type {SceneName} from './scenes.ts';
 
 const TICK_MS = 200;
@@ -50,19 +55,38 @@ const ANSWER_MS = 1800;
 const MEETING_DELAY_MS = 1500;
 const WALK_CHANCE = 0.03;
 const IMPOSTOR_CHANCE = 0.25;
-const LOST_BY_SABOTAGE = 2;
+const INVITATION_CHANCE = 0.01;
+const LOST_BY_SABOTAGE = 1;
 const VOTES_OF_OTHERS = 3;
 const CODE = /^[A-Z0-9]{4}$/;
 
 /** Follow the durations of backend/src/config/rules.py. */
-const DURATIONS_S = {map: 75, meeting: 90, vote: 20, result: 15, reveal: 0};
+const DURATIONS_S = {
+  map: 75,
+  topic: 20,
+  meeting: 90,
+  vote: 20,
+  result: 15,
+  reveal: 0,
+};
 const NEXT: Readonly<Record<Phase, Phase>> = {
-  map: 'meeting',
+  map: 'topic',
+  topic: 'meeting',
   meeting: 'vote',
   vote: 'result',
   result: 'map',
   reveal: 'reveal',
 };
+/** Give these topics in each round, to the group and to the impostor. */
+const TOPICS = [
+  {group: 'late_to_wedding', impostor: 'forget_birthday'},
+  {group: 'burnt_rice', impostor: 'burnt_rice'},
+  {group: 'ten_cats', impostor: 'talk_to_plants'},
+  {group: 'asleep_in_class', impostor: 'asleep_at_movies'},
+  {group: 'detective', impostor: 'detective'},
+] as const;
+/** Set the repairs of a match, by its rounds. */
+const REPAIRS_GOALS: Readonly<Record<number, number>> = {3: 4, 5: 6};
 /** Accuse these characters in each round. */
 const ACCUSED: ReadonlyArray<Readonly<Record<EnemyRole, string | null>>> = [
   {impostor: null, ai: GREEN},
@@ -92,6 +116,7 @@ export class SimulatedGame implements Game {
   private vote: Pick<Vote, 'impostor' | 'ai'> = {impostor: null, ai: null};
   private events = 0;
   private answers = 0;
+  private pastTopics: RevealedTopic[] = [];
 
   /**
    * Create the game.
@@ -211,7 +236,7 @@ export class SimulatedGame implements Game {
         this.talk(view, action.text);
         break;
       case 'repair':
-        this.repair();
+        this.repair(view);
         break;
       case 'sabotage':
         this.spendAction(view);
@@ -225,8 +250,11 @@ export class SimulatedGame implements Game {
         break;
       case 'request_meeting':
         this.wait(MEETING_DELAY_MS, () => {
-          if (this.getView()?.phase === 'map') this.startPhase('meeting');
+          if (this.getView()?.phase === 'map') this.startPhase('topic');
         });
+        break;
+      case 'answer_topic':
+        this.changeOwn({topic_answer: action.named});
         break;
       case 'vote':
         this.vote = action;
@@ -333,6 +361,7 @@ export class SimulatedGame implements Game {
         lines: [],
       };
     });
+    this.pastTopics = [];
     this.placeEverybody();
     const characters = lobby.seats.flatMap(({name, color}, i) => {
       // Give the first character to this player, wherever they sit.
@@ -345,11 +374,23 @@ export class SimulatedGame implements Game {
       round: 1,
       rounds,
       repairs: 0,
+      repairs_goal: REPAIRS_GOALS[rounds] ?? 0,
+      other_topics: this.hasImpostor()
+        ? TOPICS.slice(0, rounds).filter((t) => t.group !== t.impostor).length
+        : 0,
       votes: enemies,
       characters,
       positions: this.listVisible(Date.now()),
     });
     this.emit({type: 'view', view});
+  }
+
+  /**
+   * Tell whether the match started with an impostor.
+   * @return Whether it did.
+   */
+  private hasImpostor(): boolean {
+    return this.enemies.some(({role}) => role === 'impostor');
   }
 
   /** Put every character on its first tile. */
@@ -393,6 +434,8 @@ export class SimulatedGame implements Game {
     const now = Date.now();
     const path = findPath(this.station, this.locate(id, now), to);
     this.walks.set(id, {path, startedAt: now});
+    const repairing = this.getView()?.room_repair?.characters ?? [];
+    if (path.length > 1 && repairing.includes(id)) this.stopRepair();
     const isVisible = this.getView()?.positions.some(
       ({character}) => character === id,
     );
@@ -439,12 +482,14 @@ export class SimulatedGame implements Game {
     if (!view || this.state.match?.ending) return;
     if (view.phase === 'map') {
       for (const {id, status} of view.characters) {
-        const canWalk = id !== OWN && status === 'in_play';
+        const isBusy = view.room_repair?.characters.includes(id) ?? false;
+        const canWalk = id !== OWN && status === 'in_play' && !isBusy;
         if (canWalk && Math.random() < WALK_CHANCE) {
           this.walk(id, this.station.stops[this.pickRoom()]);
         }
       }
       this.updateVisible();
+      this.inviteToRepair(view);
     }
     if (Date.now() >= view.phase_ends_at_ms) this.finishPhase(view);
     this.wait(TICK_MS, this.tick);
@@ -464,6 +509,7 @@ export class SimulatedGame implements Game {
    */
   private finishPhase(view: PlayerView): void {
     if (view.phase === 'vote') this.countVotes(view);
+    if (view.phase === 'topic') this.notePastTopic(view);
     if (view.phase === 'result') {
       const isOver = view.votes.length === 0 || view.round >= view.rounds;
       if (isOver) {
@@ -489,10 +535,62 @@ export class SimulatedGame implements Game {
       ends_at_ms: Date.now() + DURATIONS_S[phase] * SECOND_MS,
     });
     if (phase === 'vote') this.vote = {impostor: null, ai: null};
-    if (phase === 'meeting') this.answer(null);
+    if (phase === 'topic') {
+      this.stopRepair();
+      this.askTopic();
+    }
+    if (phase === 'meeting') {
+      this.showAnswers();
+      this.answer(null);
+    }
+    if (isNewRound) {
+      this.changeOwn({topic: null, has_other_topic: false, topic_answer: null});
+    }
     if (isNewRound && view.own.role === 'impostor') {
       this.changeOwn({can_act: view.own.standing === 'playing'});
     }
+  }
+
+  /** Ask the topic of the round. */
+  private askTopic(): void {
+    const view = this.getView();
+    const topic = TOPICS[(view?.round ?? 1) - 1];
+    if (!view || !topic) return;
+    const isImpostor = view.own.role === 'impostor';
+    this.changeOwn({
+      topic: isImpostor ? topic.impostor : topic.group,
+      has_other_topic: isImpostor && topic.impostor !== topic.group,
+    });
+  }
+
+  /** Show whom everybody named. */
+  private showAnswers(): void {
+    const view = this.getView();
+    if (!view) return;
+    const people = view.characters.filter(({status}) => status === 'in_play');
+    const answers = createAnswers(people.map(({id}) => id)).map((answer) =>
+      answer.character === OWN
+        ? {...answer, named: view.own.topic_answer}
+        : answer,
+    );
+    this.emit({type: 'answers', answers});
+  }
+
+  /**
+   * Keep the topic of a round to reveal it at the end.
+   * @param view What the player sees.
+   */
+  private notePastTopic(view: PlayerView): void {
+    const topic = TOPICS[view.round - 1];
+    if (!topic) return;
+    const isInPlay = view.votes.includes('impostor');
+    const isOwn = view.own.role === 'impostor';
+    this.pastTopics.push({
+      round: view.round,
+      group: topic.group,
+      impostor: isInPlay ? topic.impostor : null,
+      named: isInPlay && isOwn ? view.own.topic_answer : PURPLE,
+    });
   }
 
   /**
@@ -581,6 +679,7 @@ export class SimulatedGame implements Game {
       enemies: this.enemies.map((enemy) =>
         enemy.role === 'ai' ? {...enemy, lines} : enemy,
       ),
+      topics: this.pastTopics,
     });
   }
 
@@ -632,14 +731,91 @@ export class SimulatedGame implements Game {
     });
   }
 
-  /** Repair the room if the player stays still long enough. */
-  private repair(): void {
-    const start = this.locate(OWN, Date.now());
-    this.wait(REPAIR_MS, () => {
+  /**
+   * Ask for help to repair, or help whoever asked for it.
+   * @param view What the player sees.
+   */
+  private repair(view: PlayerView): void {
+    const {match} = this.state;
+    if (!match) return;
+    const step = getRepairStep(match);
+    const [asking] = view.room_repair?.characters ?? [];
+    if (step === 'help' && asking) this.startRepair([asking, OWN]);
+    if (step !== 'ask') return;
+    const now = Date.now();
+    this.walk(OWN, this.locate(OWN, now));
+    const inPlay = view.characters.filter(({status}) => status === 'in_play');
+    if (inPlay.length <= MAX_PLAYERS_TO_REPAIR_ALONE) {
+      this.startRepair([OWN]);
+      return;
+    }
+    this.showRepair([OWN], null);
+    this.waitForHelp();
+  }
+
+  /** Let somebody who is in the room help the player after a moment. */
+  private waitForHelp(): void {
+    this.wait(ANSWER_MS, () => {
+      const {match} = this.state;
+      if (!match || getRepairStep(match) !== 'wait') return;
+      const helper = this.listVisible(Date.now()).find(
+        ({character}) => character !== OWN,
+      );
+      if (helper) this.startRepair([OWN, helper.character]);
+      else this.waitForHelp();
+    });
+  }
+
+  /**
+   * Let somebody in the room ask the player for help, now and then.
+   * @param view What the player sees.
+   */
+  private inviteToRepair(view: PlayerView): void {
+    const zone = getZone(this.station, this.locate(OWN, Date.now()));
+    const canRepair =
+      zone !== 'hallway' &&
+      !view.room_repair &&
+      !view.repaired_rooms.includes(zone) &&
+      view.repairs < view.repairs_goal;
+    if (!canRepair || Math.random() >= INVITATION_CHANCE) return;
+    const near = view.positions.find(({character}) => character !== OWN);
+    if (near) this.showRepair([near.character], null);
+  }
+
+  /**
+   * Repair the room, unless somebody moves.
+   * @param characters Who repairs.
+   */
+  private startRepair(characters: ReadonlyArray<string>): void {
+    const duration = characters.length > 1 ? REPAIR_MS : REPAIR_ALONE_MS;
+    const endsAt = Date.now() + duration;
+    this.showRepair(characters, endsAt);
+    this.wait(duration, () => {
       const view = this.getView();
-      const isStill = isSameTile(start, this.locate(OWN, Date.now()));
-      if (view?.phase !== 'map' || !isStill) return;
+      if (view?.room_repair?.ends_at_ms !== endsAt) return;
+      this.showRepair([], null);
       this.emitRepairs('repair', view.repairs + 1);
+    });
+  }
+
+  /** Forget the repair of this room. */
+  private stopRepair(): void {
+    if (this.getView()?.room_repair) this.showRepair([], null);
+  }
+
+  /**
+   * Tell who repairs or asks for help.
+   * @param characters Who they are. Without them there is no repair.
+   * @param endsAt When it ends, or null while somebody waits for help.
+   */
+  private showRepair(
+    characters: ReadonlyArray<string>,
+    endsAt: number | null,
+  ): void {
+    this.emit({
+      type: 'room_repair',
+      room_repair:
+        characters.length > 0 ? {characters, ends_at_ms: endsAt} : null,
     });
   }
 

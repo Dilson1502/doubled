@@ -47,7 +47,15 @@ test.each([0, 1])('a match with %i AIs reaches its end', (ais) => {
     phases.add(game.getState().match?.view.phase ?? '');
   });
   vi.advanceTimersByTime(MATCH_MS);
-  expect([...phases].sort()).toEqual(['map', 'meeting', 'result', 'vote']);
+  expect([...phases].sort()).toEqual([
+    'map',
+    'meeting',
+    'result',
+    'topic',
+    'vote',
+  ]);
+  const {match} = game.getState();
+  expect(match?.ending?.topics).toHaveLength(match?.view.round ?? 0);
   const enemies = game.getState().match?.ending?.enemies ?? [];
   expect(enemies.map(({role}) => role)).toEqual(
     ais === 0 ? ['impostor'] : ['impostor', 'ai'],
@@ -66,15 +74,33 @@ test('the player only receives the characters of the same zone', () => {
   expect(see()?.sort()).toEqual(['c1', 'c6']);
 });
 
-test('a repair needs five seconds without moving', () => {
+test('a repair needs two people and five seconds without moving', () => {
   const game = fillRoom(1);
+  const readRepair = () => game.getState().match?.view.room_repair;
   game.start();
   game.act({type: 'repair'});
-  vi.advanceTimersByTime(1000);
+  expect(readRepair()).toEqual({characters: ['c1'], ends_at_ms: null});
+  vi.advanceTimersByTime(2000);
+  expect(readRepair()?.characters).toEqual(['c1', 'c3']);
   game.act({type: 'move', to: {x: 12, y: 4}});
+  expect(readRepair()).toBeNull();
   vi.advanceTimersByTime(5000);
   expect(game.getState().match?.view.repairs).toBe(0);
   game.act({type: 'repair'});
-  vi.advanceTimersByTime(5100);
+  vi.advanceTimersByTime(7000);
   expect(game.getState().match?.view.repairs).toBe(1);
+});
+
+test('the meeting shows the answer of the player to the topic', () => {
+  const game = fillRoom(1);
+  game.start();
+  vi.advanceTimersByTime(76_000);
+  expect(game.getState().match?.view.own.topic).not.toBeNull();
+  game.act({type: 'answer_topic', named: 'c4'});
+  expect(game.getState().match?.view.answers).toEqual([]);
+  vi.advanceTimersByTime(20_000);
+  expect(game.getState().match?.view.answers).toContainEqual({
+    character: 'c1',
+    named: 'c4',
+  });
 });

@@ -1,30 +1,34 @@
 /**
- * @file Repair the room, which takes a few seconds without moving.
+ * @file Repair the room, which needs two people and a few seconds without
+ * moving.
  */
 
 import type {ReactElement} from 'react';
 
 import {useLanguage} from '../i18n/index.ts';
-import type {Station, Tile} from '../protocol.ts';
-import type {MatchState} from '../services/game.ts';
-import {REPAIR_MS, locateCharacter} from '../services/match.ts';
-import {getZone, isSameTile} from '../services/station_map.ts';
+import type {Station} from '../protocol.ts';
+import type {ActionBody, MatchState} from '../services/game.ts';
+import {getOwnZone, getRepairStep} from '../services/match.ts';
 import {Button} from './button.tsx';
 import {COUNTDOWN_MS, useNow} from './use_now.ts';
 
 const SECOND_MS = 1000;
 
-/** Hold when and where this player started a repair. */
-export interface RepairStart {
-  readonly at: number;
-  readonly tile: Tile;
+/**
+ * Use the time left of the repair of this room.
+ * @param match State of the match.
+ * @return Seconds, rounded up. It is 0 when nobody repairs.
+ */
+export function useRepairLeft({view, clockOffsetMs}: MatchState): number {
+  const now = useNow(COUNTDOWN_MS) + clockOffsetMs;
+  const endsAt = view.room_repair?.ends_at_ms ?? now;
+  return Math.max(0, Math.ceil((endsAt - now) / SECOND_MS));
 }
 
 interface Props {
   readonly station: Station;
   readonly match: MatchState;
-  readonly started: RepairStart | null;
-  readonly onRepair: (start: RepairStart) => void;
+  readonly onAct: (action: ActionBody) => void;
 }
 
 /**
@@ -34,37 +38,32 @@ interface Props {
 export function RepairButton({
   station,
   match,
-  started,
-  onRepair,
+  onAct,
 }: Props): ReactElement | null {
   const {texts} = useLanguage();
   const now = useNow(COUNTDOWN_MS);
-  const tile = locateCharacter(match, match.view.own.character, now);
-  const room = tile && getZone(station, tile);
-  if (!room || room === 'hallway') return null;
-  if (match.view.repaired_rooms.includes(room)) {
-    return (
-      <Button tone="repair" isSmall isDisabled>
-        {texts.repaired}
-      </Button>
-    );
-  }
-  const left = started ? started.at + REPAIR_MS - now : 0;
-  const isRepairing =
-    started !== null &&
-    left > 0 &&
-    isSameTile(started.tile, tile) &&
-    match.rejection === null;
+  const left = useRepairLeft(match);
+  const room = getOwnZone(match, station, now);
+  if (room === 'hallway') return null;
+  const {view} = match;
+  const isDone =
+    view.repaired_rooms.includes(room) || view.repairs >= view.repairs_goal;
+  const step = getRepairStep(match);
+  const labels = {
+    ask: texts.repair,
+    wait: texts.waitingForHelp,
+    help: texts.help,
+    repair: texts.repairing(left),
+    busy: texts.othersRepair,
+  };
   return (
     <Button
       tone="repair"
       isSmall
-      isDisabled={isRepairing}
-      onPress={() => onRepair({at: Date.now(), tile})}
+      isDisabled={isDone || (step !== 'ask' && step !== 'help')}
+      onPress={() => onAct({type: 'repair'})}
     >
-      {isRepairing
-        ? texts.repairing(Math.ceil(left / SECOND_MS))
-        : texts.repair}
+      {isDone ? texts.repaired : labels[step]}
     </Button>
   );
 }

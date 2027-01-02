@@ -11,7 +11,11 @@ import {Screen} from '../components/screen.tsx';
 import {useLanguage} from '../i18n/index.ts';
 import type {Texts} from '../i18n/index.ts';
 import type {LobbyView, Problem} from '../protocol.ts';
-import {MIN_PLAYERS, describeMatch} from '../services/match.ts';
+import {
+  MIN_PLAYERS,
+  SUGGESTED_PLAYERS,
+  describeMatch,
+} from '../services/match.ts';
 
 const COPIED_MS = 2000;
 
@@ -57,7 +61,9 @@ export function Lobby({
   const [isCopied, setCopied] = useState(false);
   const isHost = lobby.seats[lobby.own_seat]?.is_host ?? false;
   const host = lobby.seats.find((seat) => seat.is_host)?.name ?? '';
-  const {enemies} = describeMatch(lobby.seats.length, lobby.options.ais);
+  const players = lobby.seats.length;
+  const isIdeal = players >= SUGGESTED_PLAYERS;
+  const {enemies} = describeMatch(players, lobby.options.ais);
   let summary = texts.bothEnemies;
   if (enemies.length === 1) {
     summary = enemies[0] === 'ai' ? texts.onlyAi : texts.onlyImpostor;
@@ -101,6 +107,13 @@ export function Lobby({
           );
         })}
       </ul>
+      {players >= MIN_PLAYERS && (
+        <p className={`box ${isIdeal ? 'is-ideal' : ''}`}>
+          {isIdeal ? texts.idealGroup(players) : texts.smallGroup(players)}
+          <br />
+          <span className="soft">{texts.suggestedGroup}</span>
+        </p>
+      )}
       <div className="box rules">
         <div>
           {summary}

@@ -89,7 +89,12 @@ def _hide(
                 replaced_round=chance.choice((None, 1)),
                 has_person=chance.random() < 0.5,
                 absent_since_ms=chance.choice((None, match.now_ms)),
-                repair_ends_at_ms=None,
+                is_asking_for_help=not is_hidden
+                and original.is_asking_for_help,
+                repair_ends_at_ms=None
+                if is_hidden
+                else original.repair_ends_at_ms,
+                repair_partner=None,
             )
         )
     match = match_state.replace_characters(match, changed)
@@ -99,6 +104,18 @@ def _hide(
         ais_to_enter=int("ai" in votes),
         eliminations=chance.randint(0, 2),
         clue=match.clue if match.is_clue_open else "kitchen",
+        # Keep only the topic of the viewer, and how many are different.
+        topics=tuple(
+            dataclasses.replace(
+                topic,
+                group=topic.group
+                if not own.is_impostor or topic.group == topic.impostor
+                else "other",
+                impostor=topic.impostor if own.is_impostor else "other",
+            )
+            for topic in match.topics
+        ),
+        topic_records=(),
         lines=tuple(
             line
             if own.id in line.heard_by
@@ -109,6 +126,11 @@ def _hide(
             match.current,
             company={},
             ballots={},
+            named={
+                who: named
+                for who, named in match.current.named.items()
+                if who == own.id
+            },
             meeting_requests=frozenset(),
             has_acted=match.current.has_acted and own.is_impostor,
         ),
@@ -135,7 +157,7 @@ def _check_rules(match: match_state.Match) -> None:
     Args:
         match: State of the match.
     """
-    assert 0 <= match.repairs <= rules.REPAIRS_GOAL
+    assert 0 <= match.repairs <= match.limits.repairs_goal
     assert match.eliminations <= match.limits.max_eliminations
     assert match.round <= match.limits.rounds
     assert (

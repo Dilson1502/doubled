@@ -5,7 +5,8 @@ One friend is lying. One isn't your friend.
 Multiplayer party game for the browser, in Spanish and in English. A group of
 friends shares a station with an impostor, who is one of them, and with an AI
 that takes the place of somebody and writes like that person. The group wins by
-finding every enemy.
+finding every enemy. In each round everybody answers a question with the name of a
+friend, but the impostor may get a similar one instead of the same.
 
 [PLAN.md](docs/PLAN.md) says what comes next, and
 [DECISIONS.md](docs/DECISIONS.md) why it is made this way.

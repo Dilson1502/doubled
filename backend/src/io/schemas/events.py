@@ -156,6 +156,30 @@ class RepairsChanged(_Event):
     clue: names.Zone | None
 
 
+class RoomRepairChanged(_Event):
+    """Tell who repairs or asks for help where this character is.
+
+    Attributes:
+        type: Fixed value.
+        room_repair: The same as in the view.
+    """
+
+    type: Literal["room_repair"] = "room_repair"
+    room_repair: views.RoomRepair | None
+
+
+class AnswersShown(_Event):
+    """Show whom each character named, all of them at the same time.
+
+    Attributes:
+        type: Fixed value.
+        answers: The same as in the view. The next map forgets them.
+    """
+
+    type: Literal["answers"] = "answers"
+    answers: tuple[views.TopicAnswer, ...]
+
+
 class StatusChanged(_Event):
     """Announce that a character is not in play anymore.
 
@@ -234,6 +258,23 @@ class RevealedEnemy(wire.WireModel):
     lines: tuple[views.ChatLine, ...]
 
 
+class RevealedTopic(wire.WireModel):
+    """Reveal the topics of a round.
+
+    Attributes:
+        round: The round.
+        group: Topic of the group.
+        impostor: Topic of the impostor, which may be the same, or nothing when
+            there was none in play.
+        named: Whom the impostor named, or nothing.
+    """
+
+    round: int
+    group: str
+    impostor: str | None
+    named: str | None
+
+
 class MatchEnded(_Event):
     """Reveal who was who.
 
@@ -241,11 +282,13 @@ class MatchEnded(_Event):
         type: Fixed value.
         crew_has_won: Whether the group expelled every enemy.
         enemies: The impostor and the AIs.
+        topics: Topics of the rounds that were answered.
     """
 
     type: Literal["ended"] = "ended"
     crew_has_won: bool
     enemies: tuple[RevealedEnemy, ...]
+    topics: tuple[RevealedTopic, ...] = ()
 
 
 class ActionRejected(_Event):
@@ -272,6 +315,8 @@ type ServerEvent = Annotated[
     | CharacterSpoke
     | EncounterChanged
     | RepairsChanged
+    | RoomRepairChanged
+    | AnswersShown
     | StatusChanged
     | SecretsChanged
     | VotesCounted

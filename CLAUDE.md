@@ -20,8 +20,10 @@ Everything runs in Docker. Nothing needs to be installed.
 ## Rules
 
 1. **Everything is in English:** code, comments, documents and names. Spanish is
-   only allowed in `frontend/src/i18n/es.ts` and in what the AI reads and says,
-   in `backend/src/services/ai/texts`.
+   only allowed in `frontend/src/i18n/es.ts`, in the topics of
+   `backend/src/config/topics.py`, which `scripts/generate_types.py` copies to
+   the page, and in what the AI reads and says, in
+   `backend/src/services/ai/texts`.
 2. **Google style guides**, 80 columns. The tools decide the format; do not
    disable a rule to pass a check.
 3. **Every function has types and documentation**, private ones too, as Google

@@ -12,6 +12,7 @@ from src.io.schemas import events
 from src.services.lobby import problems
 from src.services.rooms import connection as connections
 from src.services.rooms import live_room
+from src.services.rooms import replacement
 
 pytestmark = pytest.mark.anyio
 
@@ -50,6 +51,7 @@ def _set_durations(
         meeting_s: Seconds of the meeting.
     """
     monkeypatch.setattr(rules, "MAP_S", map_s)
+    monkeypatch.setattr(rules, "TOPIC_S", 0)
     monkeypatch.setattr(rules, "MEETING_S", meeting_s)
     monkeypatch.setattr(rules, "VOTE_S", 0)
     monkeypatch.setattr(rules, "RESULT_S", 0)
@@ -283,6 +285,27 @@ async def test_an_ai_goes_on_without_its_person_and_after_a_restart(
     others_secrets = [f"secreto {phones.index(p)}" for p in others]
     assert not any(secret in prompt for secret in others_secrets)
     await successor.hub.close()
+
+
+async def test_the_ai_answers_the_topic_like_the_others(
+    process: room_tools.Process, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _set_durations(monkeypatch, map_s=1, meeting_s=60)
+    monkeypatch.setattr(rules, "TOPIC_S", 2)
+    monkeypatch.setattr(replacement, "_TOPIC_THINKING_S", (0.1, 0.2))
+    phones = await room_tools.start_match(process, 4, 1)
+    await room_tools.wait_until(
+        lambda: all(p.list_all(events.AnswersShown) for p in phones)
+    )
+    replaced = _find_replaced(phones)
+    assert replaced
+    own = replaced.list_all(events.SecretsChanged)[-1].own
+    for phone in phones:
+        (shown,) = phone.list_all(events.AnswersShown)
+        named = {a.character: a.named for a in shown.answers}
+        assert named.pop(own.character) == own.topic_answer is not None
+        assert set(named.values()) == {None}
+    await process.hub.close()
 
 
 async def test_a_rematch_keeps_the_players(

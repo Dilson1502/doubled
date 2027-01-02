@@ -10,14 +10,19 @@ import {Button} from '../components/button.tsx';
 import {Clock} from '../components/clock.tsx';
 import {Lives} from '../components/lives.tsx';
 import {RepairButton} from '../components/repair_button.tsx';
-import type {RepairStart} from '../components/repair_button.tsx';
 import {Stage} from '../components/stage.tsx';
 import {COUNTDOWN_MS, useNow} from '../components/use_now.ts';
 import {useLanguage} from '../i18n/index.ts';
 import type {Texts} from '../i18n/index.ts';
 import type {Room, Station} from '../protocol.ts';
 import type {ActionBody, MatchState} from '../services/game.ts';
-import {getOwnZone, listCompanions} from '../services/match.ts';
+import {
+  findCharacter,
+  getOwnZone,
+  getRepairStep,
+  isRepairing,
+  listCompanions,
+} from '../services/match.ts';
 import type {Person} from '../services/match.ts';
 
 const ROOMS: ReadonlyArray<Room> = [
@@ -50,8 +55,14 @@ function describeCompany(people: ReadonlyArray<Person>, texts: Texts): string {
  * @return The sentence, or null.
  */
 function pickNews(match: MatchState, texts: Texts): string | null {
-  const {clue, votes} = match.view;
+  const {clue, votes, room_repair: repair} = match.view;
   if (match.rejection) return texts.rejections[match.rejection.code];
+  const step = getRepairStep(match);
+  const [asking] = repair?.characters ?? [];
+  if (step === 'help' && asking) {
+    return texts.asksForHelp(findCharacter(match, asking).name);
+  }
+  if (step === 'wait') return texts.waitHere;
   if (match.sabotaged) return texts.sabotaged(texts.zones[match.sabotaged]);
   if (!clue) return null;
   const zone = texts.zones[clue];
@@ -64,8 +75,6 @@ interface Props {
   readonly station: Station;
   readonly match: MatchState;
   readonly maxLives: number;
-  readonly repair: RepairStart | null;
-  readonly onRepair: (start: RepairStart) => void;
   readonly onAct: (action: ActionBody) => void;
   readonly onTalk: () => void;
 }
@@ -78,8 +87,6 @@ export function MapScreen({
   station,
   match,
   maxLives,
-  repair,
-  onRepair,
   onAct,
   onTalk,
 }: Props): ReactElement {
@@ -148,18 +155,14 @@ export function MapScreen({
               {hasAsked ? texts.meetingAsked : texts.meeting}
             </Button>
           ) : (
-            <RepairButton
-              station={station}
-              match={match}
-              started={repair}
-              onRepair={onRepair}
-            />
+            <RepairButton station={station} match={match} onAct={onAct} />
           )}
           {view.own.can_act && zone !== 'hallway' && (
             <Button
               tone="outline"
               isSmall
               isWide
+              isDisabled={isRepairing(match, view.own.character)}
               onPress={() => onAct({type: 'sabotage'})}
             >
               {texts.sabotage}

@@ -11,6 +11,7 @@ from src.config import rules
 from src.io.schemas import names
 from src.io.schemas import views
 from src.transforms import match_state
+from src.transforms import topics
 from src.transforms import walking
 
 _MS: Final = 1000
@@ -117,6 +118,28 @@ def _find_known_impostor(
     )
 
 
+def _show_both_topics(
+    match: match_state.Match, participant: match_state.Participant
+) -> views.BothTopics | None:
+    """Show both topics of the round to whoever is out of the match.
+
+    Args:
+        match: State of the match.
+        participant: Who looks.
+
+    Returns:
+        The topics, or nothing for the others and before they are asked.
+    """
+    is_asked = match.phase != "map" and bool(match.topics)
+    if not is_asked or not can_see_all(match, participant):
+        return None
+    topic = match.topics[match.round - 1]
+    return views.BothTopics(
+        group=topic.group,
+        impostor=topic.impostor if match_state.has_impostor(match) else None,
+    )
+
+
 def build_secrets(
     match: match_state.Match, participant: match_state.Participant
 ) -> views.Secrets:
@@ -140,6 +163,9 @@ def build_secrets(
         role = "ai"
     elif own.is_impostor:
         role = "impostor"
+    # Do not tell the last topic to whoever left without hearing it.
+    is_out = can_see_all(match, participant)
+    topic = None if is_out else topics.get_topic(match, own.id)
     is_playing = own.status == "in_play" and own.is_ai == participant.is_ai
     return views.Secrets(
         character=own.id,
@@ -150,6 +176,11 @@ def build_secrets(
         can_act=is_playing and own.is_impostor and not match.current.has_acted,
         impostor=_find_known_impostor(match, participant),
         ais=_list_known_ais(match, participant),
+        topic=topic,
+        has_other_topic=topic is not None
+        and topic != match.topics[match.round - 1].group,
+        topic_answer=None if is_out else match.current.named.get(own.id),
+        both_topics=_show_both_topics(match, participant),
     )
 
 
@@ -269,6 +300,48 @@ def find_encounter_end(
     return None if started is None else started + rules.ENCOUNTER_S * _MS
 
 
+def show_room_repair(
+    match: match_state.Match, participant: match_state.Participant
+) -> views.RoomRepair | None:
+    """Show who repairs or asks for help in the zone of a character.
+
+    Args:
+        match: State of the match.
+        participant: Who looks.
+
+    Returns:
+        The repair. Nobody in another zone learns who did it.
+    """
+    if match.phase != "map" or can_see_all(match, participant):
+        return None
+    own = match_state.get_character(match, participant.character)
+    here = match_state.list_in_zone(match, own.zone)
+    # Show a repair that goes on before somebody who still waits for help.
+    repairing = [c for c in here if c.repair_ends_at_ms is not None]
+    found = repairing or [c for c in here if c.is_asking_for_help]
+    if not found:
+        return None
+    return views.RoomRepair(
+        characters=tuple(c.id for c in found),
+        ends_at_ms=found[0].repair_ends_at_ms,
+    )
+
+
+def list_answers(match: match_state.Match) -> tuple[views.TopicAnswer, ...]:
+    """List whom each character named. It is the same for everybody.
+
+    Args:
+        match: State of the match.
+
+    Returns:
+        The answers, or none until the time to answer ends.
+    """
+    return tuple(
+        views.TopicAnswer(character=character, named=named)
+        for character, named in match.current.answers.items()
+    )
+
+
 def list_votes(match: match_state.Match) -> tuple[names.EnemyRole, ...]:
     """List the enemies that the group still votes for.
 
@@ -308,11 +381,14 @@ def build_view(
         round=match.round,
         rounds=match.limits.rounds,
         repairs=match.repairs,
-        repairs_goal=rules.REPAIRS_GOAL,
+        repairs_goal=match.limits.repairs_goal,
         clue=get_clue(match),
         # Sort them: the order of a set changes from one process to another.
         repaired_rooms=tuple(sorted(match.current.repaired)),
         encounter_ends_at_ms=find_encounter_end(match, participant),
+        room_repair=show_room_repair(match, participant),
+        other_topics=match.limits.other_topics if match.topics else 0,
+        answers=list_answers(match),
         votes=list_votes(match),
         own=build_secrets(match, participant),
         characters=list_characters(match, participant),

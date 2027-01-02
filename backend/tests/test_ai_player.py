@@ -82,6 +82,8 @@ def _create_view(
     match_round: int = 1,
     can_vote: bool = True,
     votes: tuple[names.EnemyRole, ...] = ("impostor", "ai"),
+    topic: str | None = None,
+    topic_answer: str | None = None,
 ) -> views.PlayerView:
     """Create what the character of the AI sees.
 
@@ -94,6 +96,8 @@ def _create_view(
         match_round: Round.
         can_vote: Whether it has lives.
         votes: Enemies that the group votes for.
+        topic: Topic of the round.
+        topic_answer: Whom the character named.
 
     Returns:
         The view.
@@ -120,6 +124,8 @@ def _create_view(
             can_act=False,
             impostor=None,
             ais=(_OWN,),
+            topic=topic,
+            topic_answer=topic_answer,
         ),
         characters=tuple(
             views.PublicCharacter(
@@ -172,6 +178,7 @@ def _create_player(
         max_calls=max_calls,
         seed=7,
         calls_used=calls_used,
+        topics={1: "burnt_rice", 2: "ten_cats", 3: "karaoke"},
     )
 
 
@@ -629,3 +636,64 @@ def test_both_languages_have_the_same_texts() -> None:
     for texts in catalog.TEXTS.values():
         for text in texts.saved_answers:
             assert answers.clean_text(text, "Nico") == text
+
+
+def _answer_with(*plans: tuple[int, str, str]) -> llm.LlmResult:
+    """Create what the model answers to the topics.
+
+    Args:
+        *plans: Round, name and reason of each answer.
+
+    Returns:
+        The result.
+    """
+    found = [{"round": r, "name": n, "reason": why} for r, n, why in plans]
+    text = json.dumps({"answers": found})
+    return llm.LlmResult("answered", llm.ChatReply(text, "m", 1, 1))
+
+
+def test_one_call_answers_the_topics_that_are_left() -> None:
+    gate = _Gate(
+        _answer_with((2, "ana", "le encantan"), (3, "Nobody", "x")), {}
+    )
+    player = _create_player(gate)
+    view = _create_view(phase="topic", left_s=20, match_round=2)
+    assert asyncio.run(player.answer_topic(view)) == "c2"
+    data = json.loads(gate.calls[0].request.messages[1].content)
+    assert [topic["round"] for topic in data["topics"]] == [2, 3]
+    assert data["topics"][0]["question"] == "¿Quién adoptaría diez gatos?"
+    assert "Nico" not in data["friends"]
+    # Name anybody when the model named somebody who does not exist.
+    later = _create_view(phase="topic", left_s=20, match_round=3)
+    assert asyncio.run(player.answer_topic(later)) in {"c2", "c3", "c4", "c5"}
+    assert (len(gate.calls), player.calls_used) == (1, 1)
+    # Remember the reason when somebody asks for it.
+    _talk(
+        player,
+        _create_view(
+            (("c2", "nico, y eso?"),),
+            match_round=2,
+            topic="ten_cats",
+            topic_answer="c2",
+        ),
+    )
+    assert json.loads(gate.calls[1].request.messages[1].content)["topic"] == {
+        "question": "¿Quién adoptaría diez gatos?",
+        "you_named": "Ana",
+        "because": "le encantan",
+    }
+
+
+@pytest.mark.parametrize("calls_used", [0, 40])
+def test_without_the_model_it_names_somebody_and_asks_no_more(
+    calls_used: int,
+) -> None:
+    gate = _Gate(llm.LlmResult("timed_out"))
+    player = _create_player(gate, calls_used=calls_used)
+    for number in (1, 2, 3):
+        view = _create_view(
+            phase="topic", match_round=number, status={"c2": "eliminated"}
+        )
+        named = asyncio.run(player.answer_topic(view))
+        assert named in {"c3", "c4", "c5"}
+    assert len(gate.calls) == (0 if calls_used else 1)

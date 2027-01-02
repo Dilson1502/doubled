@@ -53,6 +53,11 @@
 - It never asks for the meeting, because that would draw attention to it.
 - When the replaced person leaves or loses the connection, the others receive
   nothing: the character goes on.
+- It answers the topic of every round with the plan of one single call, made
+  when it takes the character. Without an answer of the model, it names
+  somebody at random. Nobody sees when anybody answers.
+- It helps whoever asks for a repair after a moment, and not always. Asking for
+  help looks the same for a person and for an AI.
 - After a restart, the AI keeps its persona and its calls, but forgets whom it
   had seen before.
 
@@ -67,8 +72,8 @@ of the player.
 |---|---|---|
 | From the first touch until the match starts | Calm music, and each touch | That phone |
 | Waiting room | Somebody comes, goes or is ready | Every phone |
-| Map, meeting and votes | Music that the code invents from the clock of the server, with more notes as the repairs and the rounds advance, and a beep in the last 5 seconds | Every phone, together |
-| Start of a round, a meeting or a vote | A signal for each | Every phone |
+| Map, topic, meeting and votes | Music that the code invents from the clock of the server, with more notes as the repairs and the rounds advance, and a beep in the last 5 seconds | Every phone, together |
+| Start of a round, the topic, the answers or a vote | A signal for each | Every phone |
 | Repair or sabotage | A signal for each | Every phone |
 | Message in a meeting | The same note, whoever writes | Every phone, with the author |
 | Result and end | Right, wrong or nobody; victory or defeat | Every phone |
@@ -95,12 +100,28 @@ Everything that sounds is also on the screen, so the game works without sound.
 - A player without lives keeps walking, talking and repairing, but cannot vote.
 - A room has one AI at most for now, with the free limits of OpenRouter. The
   messages and the tables admit two, and `MAX_AIS_PER_ROOM` sets the limit.
+- Each round has a topic: a question that everybody answers with the name of a
+  friend. The impostor gets a similar one, but not the same, and the AI tries
+  to blend in with the one of the group. The topics are random and clean.
 
 ## Rules that nobody has confirmed
 
 The rules of the game leave these cases open. `backend/src/transforms` decides
 them like this, and each one is easy to change:
 
+- The topic of the impostor is different in 3 of 5 rounds, or in 2 of 3. In a
+  simulated match, a different topic in every round gave the impostor away far
+  too often. Change `ROUNDS_WITH_OTHER_TOPIC` in `backend/src/config/rules.py`.
+  Everybody knows how many rounds, and only the impostor knows which ones.
+- There are 20 seconds to answer. All the answers appear together in the
+  meeting, which never shows the topic. The chat returns a message that copies
+  the topic of its author. It compares with no other topic, because the
+  impostor could use it to guess the one of the group.
+- A repair needs two people in the same room for 5 seconds. With 4 players or
+  fewer, one alone can do it in 10 seconds. Nobody can eliminate whoever
+  repairs, and whoever repairs cannot eliminate or sabotage.
+- The goal is 6 repairs, or 4 in a match of 3 rounds. A sabotage takes 1.
+- The page suggests 6 to 8 players, but a match can start with 4.
 - Exactly half of the players in play are enough to accuse, even if all the
   others vote for nobody. Two names with the same votes are a tie.
 - The group wins if it expelled an enemy and none is left. An impostor who

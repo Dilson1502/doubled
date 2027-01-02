@@ -55,7 +55,9 @@ class Character:
         tile: Where it stands, or where it started to walk.
         zone: Zone where it is now, also in the middle of a walk.
         walk: Current walk, even if it has already arrived.
-        repair_ends_at_ms: When it finishes the repair, if it does not move.
+        is_asking_for_help: Whether it waits for somebody to repair together.
+        repair_ends_at_ms: When it finishes the repair, if nobody moves.
+        repair_partner: Who repairs with it, or nothing when it is alone.
         status: Whether it is still in play. The others may learn it later.
         is_ai: Whether an AI controls it now.
         replaced_round: Round when an AI took it, or nothing.
@@ -73,7 +75,9 @@ class Character:
     tile: station.Tile
     zone: names.Zone
     walk: Walk | None = None
+    is_asking_for_help: bool = False
     repair_ends_at_ms: int | None = None
+    repair_partner: str | None = None
     status: names.CharacterStatus = "in_play"
     is_ai: bool = False
     replaced_round: int | None = None
@@ -160,6 +164,34 @@ class Line:
 
 
 @dataclasses.dataclass(frozen=True)
+class RoundTopics:
+    """Hold the topics of a round.
+
+    Attributes:
+        group: Topic of the group, also for the AI.
+        impostor: Topic of the impostor, which is the same in some rounds.
+    """
+
+    group: str
+    impostor: str
+
+
+@dataclasses.dataclass(frozen=True)
+class TopicRecord:
+    """Hold what the impostor did with the topic of a past round.
+
+    Attributes:
+        round: The round.
+        had_impostor: Whether the impostor was in play.
+        named: Whom the impostor named, or nothing.
+    """
+
+    round: int
+    had_impostor: bool
+    named: str | None
+
+
+@dataclasses.dataclass(frozen=True)
 class RoundFacts:
     """Hold what starts again in each round.
 
@@ -172,6 +204,9 @@ class RoundFacts:
             when somebody comes or goes, so that they can talk again.
         eliminated_in: Zone of the elimination of this round.
         company: How accompanied each character has been.
+        named: Whom each character has named so far for the topic.
+        answers: The same once everybody sees it, with nothing for whoever did
+            not answer.
         ballots: Votes so far, by character.
         result: Result of the votes, once they are counted.
     """
@@ -183,6 +218,8 @@ class RoundFacts:
     encounters: dict[names.Zone, int] = dataclasses.field(default_factory=dict)
     eliminated_in: names.Zone | None = None
     company: dict[str, Company] = dataclasses.field(default_factory=dict)
+    named: dict[str, str] = dataclasses.field(default_factory=dict)
+    answers: dict[str, str | None] = dataclasses.field(default_factory=dict)
     ballots: dict[str, Ballot] = dataclasses.field(default_factory=dict)
     result: Result | None = None
 
@@ -208,6 +245,9 @@ class Match:
         unannounced: Eliminated characters that the others do not know about.
         found_ais: AIs that the impostor discovered.
         lines: Everything that was said.
+        topics: Topics of each round. There are none in a match saved by a
+            version without them.
+        topic_records: What the impostor did in the rounds already answered.
         current: What starts again in each round.
     """
 
@@ -226,6 +266,8 @@ class Match:
     unannounced: frozenset[str] = frozenset()
     found_ais: frozenset[str] = frozenset()
     lines: tuple[Line, ...] = ()
+    topics: tuple[RoundTopics, ...] = ()
+    topic_records: tuple[TopicRecord, ...] = ()
     current: RoundFacts = RoundFacts()
 
 

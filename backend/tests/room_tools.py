@@ -625,7 +625,14 @@ class Phone:
         return max(found, key=lambda item: (item[0], _PHASES.index(item[1])))
 
 
-_PHASES: list[names.Phase] = ["map", "meeting", "vote", "result", "reveal"]
+_PHASES: list[names.Phase] = [
+    "map",
+    "topic",
+    "meeting",
+    "vote",
+    "result",
+    "reveal",
+]
 
 
 async def wait_until(is_done: Callable[[], bool]) -> None:

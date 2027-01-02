@@ -11,7 +11,6 @@ import dataclasses
 import random
 from typing import Final
 
-from src.config import rules
 from src.io.schemas import actions
 from src.io.schemas import names
 from src.io.schemas import station
@@ -41,10 +40,32 @@ _CONVERSATION_MS: Final = 10_000
 # Choose nothing new when the map is about to end.
 _LAST_MS: Final = 4_000
 
+# Accept most of the invitations to repair, and wait this long for help.
+_HELP_SHARE: Final = 0.85
+_PATIENCE_S: Final = (6.0, 15.0)
+
 _BROKEN_ROOM_WEIGHT: Final = 4.0
 _REPAIRED_ROOM_WEIGHT: Final = 1.5
 _SAME_ZONE_WEIGHT: Final = 1.0
 _HALLWAY_WEIGHT: Final = 1.0
+
+
+def is_invited(view: views.PlayerView) -> bool:
+    """Tell whether somebody asks this character for help to repair.
+
+    Args:
+        view: What the character sees.
+
+    Returns:
+        Whether there is a repair in its room that it can join.
+    """
+    repair = view.room_repair
+    return (
+        repair is not None
+        and repair.ends_at_ms is None
+        and view.own.character not in repair.characters
+        and view.repairs < view.repairs_goal
+    )
 
 
 def _group_tiles() -> Mapping[names.Zone, Sequence[station.Tile]]:
@@ -105,6 +126,17 @@ class Walker:
             rest_s = self._chance.choice(own) / _MS * variation
         return min(max(rest_s, _MIN_REST_S), _MAX_REST_S)
 
+    def is_willing_to_help(self, view: views.PlayerView) -> bool:
+        """Decide whether to help whoever asks for it.
+
+        Args:
+            view: What the character sees.
+
+        Returns:
+            Whether to repair with them.
+        """
+        return is_invited(view) and self._chance.random() < _HELP_SHARE
+
     def choose_step(self, view: views.PlayerView) -> Step:
         """Choose what to do now.
 
@@ -125,9 +157,20 @@ class Walker:
         is_ending = view.phase_ends_at_ms - view.now_ms < _LAST_MS
         if own is None or is_ending or self._is_talking(view, own):
             return Step()
+        repair = view.room_repair
+        is_repairing = (
+            repair is not None
+            and repair.ends_at_ms is not None
+            and view.own.character in repair.characters
+        )
+        if is_repairing:
+            return Step()
         zone = walking.get_zone(own)
         if self._is_worth_repairing(view, zone):
-            return Step(actions.Repair(id=_ACTION_ID), rules.REPAIR_S)
+            return Step(
+                actions.Repair(id=_ACTION_ID),
+                self._chance.uniform(*_PATIENCE_S),
+            )
         destination = self._choose_tile(view, own, zone)
         path = walking.find_path(own, destination) or (own,)
         if len(path) == 1:
@@ -172,6 +215,7 @@ class Walker:
             zone != "hallway"
             and zone not in view.repaired_rooms
             and view.repairs < view.repairs_goal
+            and view.room_repair is None
         )
         visit = (view.round, zone)
         if not is_useful or self._decided_visit == visit:

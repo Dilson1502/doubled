@@ -4,11 +4,14 @@ The instructions are constants. Everything that a player wrote, even a name,
 goes in another message, as JSON.
 """
 
+from collections.abc import Mapping
 import dataclasses
 import json
 from typing import Any
 from typing import Final
 
+from src.config import topics
+from src.io.schemas import ai
 from src.io.schemas import llm
 from src.io.schemas import names
 from src.io.schemas import views
@@ -18,6 +21,8 @@ from src.services.ai.texts import shape
 
 # Allow one short message and two names.
 _MAX_TOKENS: Final = 160
+# Allow a name and a reason for each round.
+_MAX_TOPIC_TOKENS: Final = 500
 _TEMPERATURE: Final = 1.0
 # Cut what is sent in each call.
 _MAX_CHAT_LINES: Final = 60
@@ -32,6 +37,26 @@ _SCHEMA: Final[dict[str, Any]] = {
         "ai_vote": {"type": ["string", "null"]},
     },
     "required": ["speak", "text", "impostor_vote", "ai_vote"],
+    "additionalProperties": False,
+}
+_TOPIC_SCHEMA: Final[dict[str, Any]] = {
+    "type": "object",
+    "properties": {
+        "answers": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "round": {"type": "integer"},
+                    "name": {"type": "string"},
+                    "reason": {"type": "string"},
+                },
+                "required": ["round", "name", "reason"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["answers"],
     "additionalProperties": False,
 }
 
@@ -67,10 +92,91 @@ def list_candidates(view: views.PlayerView) -> dict[str, str]:
     }
 
 
+def list_friends(view: views.PlayerView) -> dict[str, str]:
+    """List whom a character can name for a topic.
+
+    Args:
+        view: What the character sees.
+
+    Returns:
+        Name of each other character, by its identifier. Whoever is out of the
+        match is there too.
+    """
+    return {
+        character.id: character.name
+        for character in view.characters
+        if character.id != view.own.character
+    }
+
+
+def _write_topic(topic: str, language: names.Language) -> str:
+    """Write a topic in a language.
+
+    Args:
+        topic: Its identifier.
+        language: The language.
+
+    Returns:
+        The question.
+    """
+    found = topics.BY_ID[topic]
+    return found.es if language == "es" else found.en
+
+
+def _describe_topic(
+    view: views.PlayerView,
+    persona: personas.Persona,
+    plan: ai.TopicPlan | None,
+) -> dict[str, Any] | None:
+    """Tell the topic of the round and what the character answered.
+
+    Args:
+        view: What the character sees.
+        persona: Whom the AI replaces.
+        plan: Why it answered that, if the model said it.
+
+    Returns:
+        The data, or nothing before the topic is asked.
+    """
+    if view.own.topic is None:
+        return None
+    named = view.own.topic_answer
+    return {
+        "question": _write_topic(view.own.topic, persona.language),
+        "you_named": list_friends(view).get(named) if named else None,
+        "because": plan.reason if plan and plan.name == named else None,
+    }
+
+
+def _describe_chat(
+    view: views.PlayerView, persona: personas.Persona
+) -> list[dict[str, Any]]:
+    """Tell the last things that the character heard and read.
+
+    Args:
+        view: What the character sees.
+        persona: Whom the AI replaces.
+
+    Returns:
+        The lines, with names instead of identifiers.
+    """
+    places = catalog.TEXTS[persona.language].places
+    by_id = {character.id: character.name for character in view.characters}
+    return [
+        {
+            "from": by_id.get(line.character),
+            "place": places[line.room] if line.room else None,
+            "text": line.text,
+        }
+        for line in view.chat[-_MAX_CHAT_LINES:]
+    ]
+
+
 def _describe_match(
     view: views.PlayerView,
     persona: personas.Persona,
     sightings: tuple[Sighting, ...],
+    plan: ai.TopicPlan | None,
 ) -> dict[str, Any]:
     """Gather what the character knows, with names instead of identifiers.
 
@@ -78,6 +184,7 @@ def _describe_match(
         view: What the character sees.
         persona: Whom the AI replaces.
         sightings: Where the character has been.
+        plan: Why it answered the topic of the round like that, if known.
 
     Returns:
         The data, ready for JSON.
@@ -102,14 +209,15 @@ def _describe_match(
             }
             for sighting in sightings
         ],
-        "chat": [
+        "topic": _describe_topic(view, persona, plan),
+        "named": [
             {
-                "from": by_id.get(line.character),
-                "place": places[line.room] if line.room else None,
-                "text": line.text,
+                "from": by_id[answer.character],
+                "named": by_id[answer.named] if answer.named else None,
             }
-            for line in view.chat[-_MAX_CHAT_LINES:]
+            for answer in view.answers
         ],
+        "chat": _describe_chat(view, persona),
     }
 
 
@@ -119,6 +227,7 @@ def build_request(
     sightings: tuple[Sighting, ...],
     task: shape.Task,
     timeout_s: float,
+    plan: ai.TopicPlan | None = None,
 ) -> llm.ChatRequest:
     """Write a call to the model.
 
@@ -128,12 +237,13 @@ def build_request(
         sightings: Where the character has been.
         task: What to ask for.
         timeout_s: Seconds to wait for the answer.
+        plan: Why it answered the topic of the round like that, if known.
 
     Returns:
         The request.
     """
     texts = catalog.TEXTS[persona.language]
-    data = _describe_match(view, persona, sightings)
+    data = _describe_match(view, persona, sightings, plan)
     orders = [texts.instructions, texts.tasks[task]]
     if "impostor" not in view.votes:
         orders.append(texts.no_impostor)
@@ -146,4 +256,47 @@ def build_request(
         temperature=_TEMPERATURE,
         timeout_s=timeout_s,
         json_schema=_SCHEMA,
+    )
+
+
+def build_topic_request(
+    view: views.PlayerView,
+    persona: personas.Persona,
+    asked: Mapping[int, str],
+    timeout_s: float,
+) -> llm.ChatRequest:
+    """Write the call that prepares the answers to the topics.
+
+    Args:
+        view: What the character sees.
+        persona: Whom the AI replaces.
+        asked: Topic of each round that is left.
+        timeout_s: Seconds to wait for the answer.
+
+    Returns:
+        The request.
+    """
+    friends = list_friends(view)
+    by_id = {character.id: character.name for character in view.characters}
+    data = {
+        "you": by_id[persona.character],
+        "interview": persona.answers,
+        "own_messages": persona.messages[-_MAX_OWN_MESSAGES:],
+        "chat": _describe_chat(view, persona),
+        "friends": list(friends.values()),
+        "topics": [
+            {"round": number, "question": _write_topic(topic, persona.language)}
+            for number, topic in sorted(asked.items())
+        ],
+    }
+    texts = catalog.TEXTS[persona.language]
+    return llm.ChatRequest(
+        messages=(
+            llm.ChatMessage("system", texts.topic_instructions),
+            llm.ChatMessage("user", json.dumps(data, ensure_ascii=False)),
+        ),
+        max_tokens=_MAX_TOPIC_TOKENS,
+        temperature=_TEMPERATURE,
+        timeout_s=timeout_s,
+        json_schema=_TOPIC_SCHEMA,
     )

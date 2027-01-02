@@ -52,6 +52,10 @@ estimate, and the free limit is 50 per day. Nobody builds the second AI yet.
 
 ## Shared contracts
 
+The topic of each round and the repairs in pairs arrived after every piece.
+[DECISIONS.md](DECISIONS.md) explains them, and the schemas have their messages:
+`answer_topic`, `room_repair` and `answers`.
+
 | Contract | File | Used by |
 |---|---|---|
 | Actions of the browser | `backend/src/io/schemas/actions.py` | A, E, F, G |

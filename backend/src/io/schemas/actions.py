@@ -62,7 +62,9 @@ class Talk(_Action):
 
 
 class Repair(_Action):
-    """Repair the room where the character is.
+    """Ask for help to repair the room, or help whoever has asked for it.
+
+    With few players in play, somebody can also repair alone.
 
     Attributes:
         type: Fixed value.
@@ -101,6 +103,18 @@ class RequestMeeting(_Action):
     """
 
     type: Literal["request_meeting"] = "request_meeting"
+
+
+class AnswerTopic(_Action):
+    """Answer the topic of the round. The last answer before the end counts.
+
+    Attributes:
+        type: Fixed value.
+        named: Identifier of a character, which may be out of the match.
+    """
+
+    type: Literal["answer_topic"] = "answer_topic"
+    named: str
 
 
 class Vote(_Action):
@@ -158,6 +172,7 @@ type ClientAction = Annotated[
     | Sabotage
     | Eliminate
     | RequestMeeting
+    | AnswerTopic
     | Vote
     | Predict
     | SetLanguage

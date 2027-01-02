@@ -577,3 +577,144 @@
   align-items: center;
   min-height: 44px;
 }
+
+.picker-big {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.picker-big button {
+  padding: 12px 0 8px;
+  font-size: 25px;
+}
+
+.topic {
+  display: flex;
+  align-items: center;
+  min-height: 104px;
+  padding: 18px 16px;
+  border-top: 8px solid var(--main);
+  background: var(--panel);
+  font-size: 34px;
+  line-height: 1.05;
+}
+
+/* Keep the same height for the three notes: the screen must not move. */
+.topic-note {
+  min-height: 52px;
+  color: var(--text-soft);
+  font-size: 23px;
+  line-height: 1.1;
+}
+
+.topic-together {
+  text-align: center;
+}
+
+.panel-main {
+  border-color: var(--main);
+}
+
+.topic-panel {
+  gap: 10px;
+  line-height: 1.1;
+}
+
+.topic-text {
+  font-size: 30px;
+  line-height: 1.05;
+}
+
+.topic-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.is-out {
+  opacity: 0.45;
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 10px;
+  padding: 12px;
+  border-top: 8px solid var(--main);
+  background: var(--panel);
+  line-height: 1.1;
+}
+
+.answers-title {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.answers-title h2 {
+  font: inherit;
+}
+
+.answers-title span {
+  color: var(--text-soft);
+}
+
+.answers ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.answers li {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  padding: 6px;
+  background: var(--background-deep);
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.answers li > svg {
+  flex-shrink: 0;
+}
+
+.answers li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Shorten first the name of who answers: its character is beside it. */
+.answers li > span:last-child {
+  flex-shrink: 0.2;
+}
+
+.past-topic {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-top: 6px solid var(--border);
+  background: var(--panel);
+  font-size: 24px;
+  line-height: 1.05;
+}
+
+.past-topic.is-other {
+  border-color: var(--impostor);
+}
+
+.topic-other {
+  color: var(--impostor-text);
+}
+
+.topic-same {
+  color: var(--repair);
+}
+
+.is-ideal {
+  border-color: var(--repair);
+}

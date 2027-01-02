@@ -27,6 +27,9 @@ export const MAX_NAME_CHARS = 12;
 export const MAX_CHAT_CHARS = 200;
 export const MAX_ANSWER_CHARS = 300;
 export const REPAIR_MS = 5000;
+export const REPAIR_ALONE_MS = 10_000;
+export const MAX_PLAYERS_TO_REPAIR_ALONE = 4;
+export const SUGGESTED_PLAYERS = 6;
 export const FIRST_ROUND_WITH_ELIMINATIONS = 2;
 export const MAX_LIVES = 3;
 
@@ -97,6 +100,46 @@ export function findOwn(match: MatchState): Person {
  */
 export function listInPlay(match: MatchState): PublicCharacter[] {
   return match.view.characters.filter(({status}) => status === 'in_play');
+}
+
+/**
+ * List everybody but this player, also who is out of the match.
+ * @param match State of the match.
+ * @return The characters, in the order of the server.
+ */
+export function listOthers(match: MatchState): PublicCharacter[] {
+  const own = match.view.own.character;
+  return match.view.characters.filter(({id}) => id !== own);
+}
+
+/** Say what this player can do about the repair of their room. */
+export type RepairStep = 'ask' | 'wait' | 'help' | 'repair' | 'busy';
+
+/**
+ * Tell what this player can do about the repair of their room.
+ * @param match State of the match.
+ * @return What to do: ask for help, or repair alone when few players are left;
+ *     wait for help; help somebody; go on with a repair; or nothing, because
+ *     two others repair it.
+ */
+export function getRepairStep({view}: MatchState): RepairStep {
+  const repair = view.room_repair;
+  if (!repair) return 'ask';
+  const isIn = repair.characters.includes(view.own.character);
+  if (repair.ends_at_ms === null) return isIn ? 'wait' : 'help';
+  if (isIn) return 'repair';
+  return repair.characters.length > 1 ? 'busy' : 'help';
+}
+
+/**
+ * Tell whether somebody repairs, so that the impostor cannot act.
+ * @param match State of the match.
+ * @param id Identifier of the character.
+ * @return Whether it repairs now.
+ */
+export function isRepairing({view}: MatchState, id: string): boolean {
+  const repair = view.room_repair;
+  return Boolean(repair?.ends_at_ms && repair.characters.includes(id));
 }
 
 /**

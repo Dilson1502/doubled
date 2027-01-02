@@ -13,6 +13,7 @@ import type {Texts} from '../i18n/index.ts';
 import type {MatchEnded, Problem, RevealedEnemy} from '../protocol.ts';
 import type {MatchState} from '../services/game.ts';
 import {findCharacter} from '../services/match.ts';
+import {Topics} from './topics.tsx';
 
 const SIZE = 80;
 const SMALL = 60;
@@ -67,6 +68,7 @@ export function Ending({
 }: Props): ReactElement {
   const {texts} = useLanguage();
   const [isCopied, setCopied] = useState(false);
+  const [hasTopics, setTopics] = useState(false);
   const [title, color] = nameWinner(ending, texts);
   const {enemies} = ending;
 
@@ -85,6 +87,17 @@ export function Ending({
       // Ignore it: the player closed the menu, or the browser refused.
     }
   };
+
+  if (hasTopics) {
+    return (
+      <Topics
+        match={match}
+        ending={ending}
+        onBack={() => setTopics(false)}
+        onRematch={onRematch}
+      />
+    );
+  }
 
   return (
     <Screen isDeep>
@@ -139,6 +152,11 @@ export function Ending({
           <p className="alert" role="alert">
             {texts.problems[problem.code]}
           </p>
+        )}
+        {ending.topics.length > 0 && (
+          <Button tone="repair" onPress={() => setTopics(true)}>
+            {texts.seeTopics}
+          </Button>
         )}
         <Button onPress={onRematch}>{texts.rematch}</Button>
         <Button tone="second" onPress={() => void share()}>

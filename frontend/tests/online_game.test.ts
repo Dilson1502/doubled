@@ -305,6 +305,7 @@ test('a rematch goes back to the waiting room', async () => {
     type: 'ended',
     crew_has_won: true,
     enemies: [],
+    topics: [],
   });
   game.closeMatch();
   await wait();

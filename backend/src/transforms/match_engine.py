@@ -4,6 +4,7 @@ Every function takes a state and returns another one, without a clock or a
 network. Whoever calls gives the time, in milliseconds since 1970.
 """
 
+from collections.abc import Collection
 from collections.abc import Sequence
 import dataclasses
 import random
@@ -15,6 +16,7 @@ from src.io.schemas import names
 from src.transforms import decisions
 from src.transforms import match_state
 from src.transforms import phases
+from src.transforms import topics
 from src.transforms import walking
 
 _MS: Final = 1000
@@ -53,7 +55,12 @@ class Outcome:
 
 
 def create_match(
-    players: Sequence[Player], lives: int, ais: int, seed: str, now_ms: int
+    players: Sequence[Player],
+    lives: int,
+    ais: int,
+    seed: str,
+    now_ms: int,
+    used_topics: Collection[str] = (),
 ) -> match_state.Match:
     """Deal the roles and start the first round.
 
@@ -64,6 +71,7 @@ def create_match(
         seed: Origin of every random choice. Use a new secret of at least 128
             bits: whoever knows it knows the roles.
         now_ms: Current time.
+        used_topics: Topics that these players had in other matches.
 
     Returns:
         The first state.
@@ -107,6 +115,7 @@ def create_match(
         phase_ends_at_ms=now_ms + rules.MAP_S * _MS,
         characters=tuple(characters),
         ais_to_enter=ais,
+        topics=topics.choose_topics(limits, seed, used_topics),
     )
 
 
@@ -212,11 +221,12 @@ def _remove_person(
     character = dataclasses.replace(character, has_person=False)
     if not has_control or match.phase == "reveal":
         return match_state.replace_characters(match, [character])
-    character = dataclasses.replace(
-        character, status="gone", walk=None, repair_ends_at_ms=None
-    )
+    character = dataclasses.replace(character, status="gone", walk=None)
     match = decisions.forget_encounters(
-        match_state.replace_characters(match, [character]), character.zone
+        decisions.stop_repair(
+            match_state.replace_characters(match, [character]), character.id
+        ),
+        character.zone,
     )
     return phases.end_match(match) if phases.is_over(match) else match
 

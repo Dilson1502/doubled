@@ -8,7 +8,12 @@ import type {ServerEvent, Tally, Zone} from '../src/protocol.ts';
 import {applyEvent, openMatch} from '../src/services/apply_event.ts';
 import {EMPTY_STATE} from '../src/services/game.ts';
 import type {MatchState} from '../src/services/game.ts';
-import {formatTime, listLines, locateCharacter} from '../src/services/match.ts';
+import {
+  formatTime,
+  getRepairStep,
+  listLines,
+  locateCharacter,
+} from '../src/services/match.ts';
 import {createView} from '../src/simulation/scenes.ts';
 
 const HEADER = {v: 1, gen: 1, n: 1} as const;
@@ -94,6 +99,23 @@ test('a new round opens the rooms and forgets the news', () => {
   expect(match.view.repaired_rooms).toEqual([]);
   expect(match.eliminated).toEqual([]);
   expect(match.view.characters[1]?.status).toBe('eliminated');
+});
+
+test('the answers stay until the next round', () => {
+  const answers = [{character: 'c2', named: 'c3'}];
+  const shown: ServerEvent = {...HEADER, type: 'answers', answers};
+  expect(play(shown, startPhase('vote')).view.answers).toEqual(answers);
+  expect(play(shown, startPhase('map', 3)).view.answers).toEqual([]);
+});
+
+test('a repair ends with the walk', () => {
+  const asked: ServerEvent = {
+    ...HEADER,
+    type: 'room_repair',
+    room_repair: {characters: ['c2'], ends_at_ms: null},
+  };
+  expect(getRepairStep(play(asked))).toBe('help');
+  expect(play(asked, startPhase('vote')).view.room_repair).toBeNull();
 });
 
 test('the clock of a conversation ends with its phase', () => {

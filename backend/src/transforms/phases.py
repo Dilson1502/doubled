@@ -78,7 +78,9 @@ def _gather(match: match_state.Match) -> match_state.Match:
                 tile=tile,
                 zone=walking.get_zone(tile),
                 walk=None,
+                is_asking_for_help=False,
                 repair_ends_at_ms=None,
+                repair_partner=None,
             )
         )
     return match_state.replace_characters(match, gathered)
@@ -209,7 +211,7 @@ def end_match(match: match_state.Match) -> match_state.Match:
 
 
 def _end_map(match: match_state.Match) -> match_state.Match:
-    """Start the meeting. An AI may enter just before.
+    """Ask the topic of the round. An AI may enter just before.
 
     Args:
         match: State of the match.
@@ -220,7 +222,37 @@ def _end_map(match: match_state.Match) -> match_state.Match:
     match = _announce_eliminations(_bring_ai(match))
     if is_over(match):
         return end_match(match)
-    return _start_phase(_gather(match), "meeting", rules.MEETING_S)
+    match = _gather(match)
+    if not match.topics:
+        return _start_phase(match, "meeting", rules.MEETING_S)
+    return _start_phase(match, "topic", rules.TOPIC_S)
+
+
+def _end_topic(match: match_state.Match) -> match_state.Match:
+    """Show every answer at the same time and start the meeting.
+
+    Args:
+        match: State of the match.
+
+    Returns:
+        The new state.
+    """
+    named = match.current.named
+    in_play = match_state.list_in_play(match)
+    impostor = next((c.id for c in in_play if c.is_impostor), None)
+    record = match_state.TopicRecord(
+        round=match.round,
+        had_impostor=impostor is not None,
+        named=named.get(impostor) if impostor else None,
+    )
+    match = dataclasses.replace(
+        match,
+        topic_records=(*match.topic_records, record),
+        current=dataclasses.replace(
+            match.current, answers={c.id: named.get(c.id) for c in in_play}
+        ),
+    )
+    return _start_phase(match, "meeting", rules.MEETING_S)
 
 
 def _end_meeting(match: match_state.Match) -> match_state.Match:
@@ -268,6 +300,7 @@ _ENDINGS: Final[
     dict[names.Phase, Callable[[match_state.Match], match_state.Match]]
 ] = {
     "map": _end_map,
+    "topic": _end_topic,
     "meeting": _end_meeting,
     "vote": _end_vote,
     "result": _end_result,

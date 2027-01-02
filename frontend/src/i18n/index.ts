@@ -9,6 +9,7 @@ import {useSyncExternalStore} from 'react';
 import type {Language} from '../protocol.ts';
 import {EN} from './en.ts';
 import {ES} from './es.ts';
+import {TOPICS} from './topics.ts';
 
 const STORAGE_KEY = 'language';
 const TEXTS = {es: ES, en: EN};
@@ -72,6 +73,16 @@ function subscribe(listener: () => void): () => void {
  */
 export function getTexts(language: Language): Texts {
   return TEXTS[language];
+}
+
+/**
+ * Write the topic of a round.
+ * @param id Its identifier.
+ * @param language The language of this player.
+ * @return The question, or an empty text for one that this page does not have.
+ */
+export function getTopic(id: string, language: Language): string {
+  return TOPICS[id]?.[language] ?? '';
 }
 
 /**

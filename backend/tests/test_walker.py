@@ -104,3 +104,24 @@ def test_it_learns_the_rests_and_the_repairs_of_a_person() -> None:
     assert (habits.moves, habits.moves_to_stops, habits.repairs) == (1, 1, 1)
     match = match_tools.wait(match, rules.REPAIR_S * 1000 + 4_000)
     assert habits_lib.learn_ending(habits, match).rests_ms[-1] == 4_000
+
+
+def test_it_helps_most_of_the_times_and_waits_until_the_end() -> None:
+    match = match_tools.create_match(6, 1)
+    own, other = (c.id for c in match.characters[:2])
+    match = match_tools.send(match, {own: "kitchen", other: "kitchen"})
+    viewer = match_state.Participant(own)
+    alone = player_view.build_view(match, viewer)
+    match = match_tools.act(match, other, actions.Repair(id="a"))
+    asked = player_view.build_view(match, viewer)
+    assert (walkers.is_invited(alone), walkers.is_invited(asked)) == (
+        False,
+        True,
+    )
+    walker = walkers.Walker(_QUICK, random.Random(1))
+    accepted = sum(walker.is_willing_to_help(asked) for _ in range(100))
+    assert 70 < accepted < 100
+    match = match_tools.act(match, own, actions.Repair(id="a"))
+    repairing = player_view.build_view(match, viewer)
+    assert not walkers.is_invited(repairing)
+    assert all(walker.choose_step(repairing).action is None for _ in range(30))

@@ -144,6 +144,8 @@ function startPhase(match: MatchState, event: PhaseStarted): MatchState {
       round: event.round,
       phase_ends_at_ms: event.ends_at_ms,
       encounter_ends_at_ms: null,
+      room_repair: null,
+      answers: isNewRound ? [] : match.view.answers,
       repaired_rooms: isNewRound ? [] : match.view.repaired_rooms,
     },
     oldLines: match.view.chat.length,
@@ -238,7 +240,17 @@ function applyToMatch(match: MatchState, event: ServerEvent): MatchState {
       };
     }
     case 'spoke':
-      return {...match, view: {...view, chat: [...view.chat, event.line]}};
+      return {
+        ...match,
+        view: {...view, chat: [...view.chat, event.line]},
+        // Forget the refused message once another one is accepted.
+        rejection:
+          event.line.character === view.own.character ? null : match.rejection,
+      };
+    case 'room_repair':
+      return {...match, view: {...view, room_repair: event.room_repair}};
+    case 'answers':
+      return {...match, view: {...view, answers: event.answers}};
     case 'encounter':
       return {
         ...match,

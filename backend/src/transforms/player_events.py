@@ -201,6 +201,30 @@ def _show_result(result: match_state.Result) -> events.VotesCounted:
     )
 
 
+def _reveal_topics(
+    match: match_state.Match,
+) -> tuple[events.RevealedTopic, ...]:
+    """Reveal the topics at the end of a match.
+
+    Args:
+        match: Last state.
+
+    Returns:
+        The topics of each round that was answered.
+    """
+    return tuple(
+        events.RevealedTopic(
+            round=record.round,
+            group=match.topics[record.round - 1].group,
+            impostor=match.topics[record.round - 1].impostor
+            if record.had_impostor
+            else None,
+            named=record.named,
+        )
+        for record in match.topic_records
+    )
+
+
 def _reveal_enemies(match: match_state.Match) -> events.MatchEnded:
     """Reveal who was who at the end of a match.
 
@@ -248,6 +272,7 @@ def _reveal_enemies(match: match_state.Match) -> events.MatchEnded:
         and not match_state.has_impostor(match)
         and not match_state.has_ai(match),
         enemies=tuple(enemies),
+        topics=_reveal_topics(match),
     )
 
 
@@ -308,6 +333,16 @@ def _compare_facts(
     if encounter_end != player_view.find_encounter_end(before, participant):
         yield events.EncounterChanged(
             gen=_UNNUMBERED, n=_UNNUMBERED, ends_at_ms=encounter_end
+        )
+    room_repair = player_view.show_room_repair(after, participant)
+    if room_repair != player_view.show_room_repair(before, participant):
+        yield events.RoomRepairChanged(
+            gen=_UNNUMBERED, n=_UNNUMBERED, room_repair=room_repair
+        )
+    answers = player_view.list_answers(after)
+    if answers and answers != player_view.list_answers(before):
+        yield events.AnswersShown(
+            gen=_UNNUMBERED, n=_UNNUMBERED, answers=answers
         )
     known: tuple[views.PublicCharacter, ...] = player_view.list_characters(
         before, participant

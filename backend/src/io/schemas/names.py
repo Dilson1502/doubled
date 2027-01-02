@@ -6,7 +6,7 @@ type Mode = Literal["group", "solo"]
 type Language = Literal["es", "en"]
 type EnemyRole = Literal["impostor", "ai"]
 type Role = Literal["crew", "impostor", "ai"]
-type Phase = Literal["map", "meeting", "vote", "result", "reveal"]
+type Phase = Literal["map", "topic", "meeting", "vote", "result", "reveal"]
 type RoomStatus = Literal["waiting", "playing", "closed"]
 type Room = Literal["laboratory", "kitchen", "engines", "storage"]
 type Zone = Literal["laboratory", "kitchen", "engines", "storage", "hallway"]
@@ -38,5 +38,6 @@ type RejectionCode = Literal[
     "not_allowed",
     "wrong_phase",
     "unreachable",
+    "quotes_topic",
     "too_fast",
 ]

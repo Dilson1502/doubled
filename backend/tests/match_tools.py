@@ -153,6 +153,24 @@ def act(
     return outcome.match
 
 
+def repair_together(
+    match: match_state.Match, one: str, other: str
+) -> match_state.Match:
+    """Start a repair in pair.
+
+    Args:
+        match: State in the map, with both in the same room.
+        one: Who asks for help.
+        other: Who helps.
+
+    Returns:
+        The new state.
+    """
+    for character_id in (one, other):
+        match = act(match, character_id, actions.Repair(id="a"))
+    return match
+
+
 def send(
     match: match_state.Match, places: dict[str, names.Room]
 ) -> match_state.Match:
@@ -276,6 +294,8 @@ def choose_action(
                 lambda: actions.RequestMeeting(id="a"),
                 lambda: actions.Sabotage(id="a"),
             ]
+    if match.phase == "topic":
+        options = [lambda: actions.AnswerTopic(id="a", named=someone)]
     if match.phase == "vote":
         # Choose the same often, so that some accusations succeed.
         accused = [c.id for c in match_state.list_in_play(match)]
@@ -389,6 +409,7 @@ class Browser:
                 self._view["round"] = event.round
                 if event.phase == "map":
                     self._view["repaired_rooms"] = ()
+                    self._view["answers"] = ()
                 self._view["phase_ends_at_ms"] = event.ends_at_ms
             case events.CharacterAppeared(position=position):
                 self._tiles[position.character] = position.tile
@@ -404,6 +425,10 @@ class Browser:
                 self._view["chat"] = (*self._view["chat"], line)
             case events.EncounterChanged():
                 self._view["encounter_ends_at_ms"] = event.ends_at_ms
+            case events.RoomRepairChanged():
+                self._view["room_repair"] = event.room_repair
+            case events.AnswersShown():
+                self._view["answers"] = event.answers
             case events.RepairsChanged():
                 self._view["repairs"] = event.repairs
                 self._view["clue"] = event.clue

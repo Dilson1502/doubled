@@ -17,6 +17,8 @@ class Texts:
     Attributes:
         instructions: Rules of the game and of the answer. They never include
             anything that a player wrote.
+        topic_instructions: The same for the only call that prepares the answers
+            to the topics.
         tasks: What to do in each kind of call.
         no_impostor: What to add when the group does not look for an impostor,
             because there was none or it is already out.
@@ -29,6 +31,7 @@ class Texts:
     """
 
     instructions: str
+    topic_instructions: str
     tasks: dict[Task, str]
     no_impostor: str
     impostor_words: re.Pattern[str]

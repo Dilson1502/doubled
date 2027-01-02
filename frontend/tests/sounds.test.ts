@@ -91,6 +91,20 @@ test('a secret elimination makes no sound until the meeting', () => {
   expect(listHeard(before, after)).toEqual([]);
 });
 
+test('a different topic, an answer or a repair makes no sound', () => {
+  const before = changeView(createMatch(), {phase: 'topic'});
+  const other = createMatch({
+    topic: 'forget_birthday',
+    has_other_topic: true,
+    topic_answer: 'c2',
+  });
+  const after = changeView(other, {
+    phase: 'topic',
+    room_repair: {characters: ['c2'], ends_at_ms: null},
+  });
+  expect(listHeard(before, after)).toEqual([]);
+});
+
 test('a message in a room makes no sound', () => {
   const before = createMatch();
   const after = changeView(before, {chat: [writeLine('kitchen')]});
@@ -111,8 +125,11 @@ test('a page that sees the old messages does not sound', () => {
 
 test('each phase has its sound', () => {
   const map = createMatch();
+  const topic = changeView(map, {phase: 'topic'});
   const meeting = changeView(map, {phase: 'meeting'});
   const vote = changeView(map, {phase: 'vote'});
+  expect(listHeard(map, topic)).toEqual(['meeting']);
+  expect(listHeard(topic, meeting)).toEqual(['answers']);
   expect(listHeard(map, meeting)).toEqual(['meeting']);
   expect(listHeard(meeting, vote)).toEqual(['vote']);
   expect(listHeard(vote, changeView(map, {round: 3}))).toEqual(['round']);
@@ -146,6 +163,7 @@ test('the end of the match stops the music', () => {
     type: 'ended',
     crew_has_won: true,
     enemies: [],
+    topics: [],
   } as const;
   const after = createMatch({}, {ending});
   expect(listHeard(createMatch(), after)).toEqual(['victory']);

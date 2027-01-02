@@ -9,6 +9,8 @@ import {Character} from './character.tsx';
 import type {Face} from './character.tsx';
 
 const SIZE = 44;
+const BIG = 60;
+const FEW = 6;
 
 interface Props {
   readonly people: ReadonlyArray<Person>;
@@ -16,11 +18,13 @@ interface Props {
   /** Color the frame of the chosen one. */
   readonly color: string;
   readonly face?: Face;
+  /** Draw them bigger when they fit in two rows of three. */
+  readonly isBig?: boolean;
   readonly onChoose: (id: string) => void;
 }
 
 /**
- * Draw a button per character, four in each row.
+ * Draw a button per character, three or four in each row.
  * @return The buttons.
  */
 export function PersonPicker({
@@ -28,10 +32,15 @@ export function PersonPicker({
   chosen,
   color,
   face = 'human',
+  isBig = false,
   onChoose,
 }: Props): ReactElement {
+  const isSpacious = isBig && people.length <= FEW;
   return (
-    <div className="picker" style={{'--chosen': color} as CSSProperties}>
+    <div
+      className={isSpacious ? 'picker picker-big' : 'picker'}
+      style={{'--chosen': color} as CSSProperties}
+    >
       {people.map((person) => (
         <button
           key={person.id}
@@ -41,7 +50,7 @@ export function PersonPicker({
         >
           <Character
             color={person.color}
-            size={SIZE}
+            size={isSpacious ? BIG : SIZE}
             face={person.id === chosen ? face : 'human'}
           />
           <span>{person.name}</span>

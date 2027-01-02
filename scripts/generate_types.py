@@ -1,10 +1,12 @@
-"""Write the types of the page from the messages that the backend defines.
+"""Write the types of the page, and the topics, from what the backend defines.
 
-python scripts/generate_types.py          writes frontend/src/protocol.ts
-python scripts/generate_types.py --check  fails when it is out of date
+python scripts/generate_types.py          writes frontend/src/protocol.ts and
+                                          frontend/src/i18n/topics.ts
+python scripts/generate_types.py --check  fails when one is out of date
 """
 
 import argparse
+import json
 import pathlib
 import sys
 from typing import Any
@@ -16,6 +18,7 @@ from pydantic import json_schema
 _ROOT = pathlib.Path(__file__).parents[1]
 sys.path.insert(0, str(_ROOT / "backend"))
 
+from src.config import topics  # noqa: E402
 from src.io.schemas import actions  # noqa: E402
 from src.io.schemas import events  # noqa: E402
 from src.io.schemas import http  # noqa: E402
@@ -29,6 +32,22 @@ _HEADER = """\
  * Do not edit it: scripts/generate_types.py writes it from
  * backend/src/io/schemas.
  */
+"""
+_TOPICS_OUTPUT = _ROOT / "frontend" / "src" / "i18n" / "topics.ts"
+_TOPICS_HEADER = """\
+/**
+ * @file Hold the topics of the rounds in both languages.
+ *
+ * Do not edit it: scripts/generate_types.py writes it from
+ * backend/src/config/topics.py. The order does not tell which ones are similar.
+ */
+
+import type {Language} from '../protocol.ts';
+
+/** Hold the text of each topic, by its identifier. */
+export const TOPICS: Readonly<
+  Record<string, Readonly<Record<Language, string>>>
+> = {
 """
 _ROOTS: Final[dict[str, Any]] = {
     "ClientAction": actions.ClientAction,
@@ -153,18 +172,36 @@ def _write_file() -> str:
     return "\n".join([_HEADER, *declarations])
 
 
+def _write_topics() -> str:
+    """Write the topics, sorted by their identifier.
+
+    Returns:
+        The content of the file.
+    """
+    entries = "".join(
+        f"  {topic.id}: {{\n"
+        f"    es: {json.dumps(topic.es, ensure_ascii=False)},\n"
+        f"    en: {json.dumps(topic.en, ensure_ascii=False)},\n"
+        "  },\n"
+        for _, topic in sorted(topics.BY_ID.items())
+    )
+    return f"{_TOPICS_HEADER}{entries}}};\n"
+
+
 def main() -> None:
-    """Write the file, or compare it with the one in the repository."""
+    """Write the files, or compare them with the ones in the repository."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    content = _write_file()
-    if not parser.parse_args().check:
-        _OUTPUT.write_text(content, encoding="utf-8", newline="\n")
-    elif not _OUTPUT.exists() or _OUTPUT.read_text(encoding="utf-8") != content:
-        sys.exit(
-            f"{_OUTPUT.name} is out of date: run"
-            " docker compose run --rm checks fix"
-        )
+    is_checking = parser.parse_args().check
+    contents = {_OUTPUT: _write_file(), _TOPICS_OUTPUT: _write_topics()}
+    for path, content in contents.items():
+        if not is_checking:
+            path.write_text(content, encoding="utf-8", newline="\n")
+        elif not path.exists() or path.read_text(encoding="utf-8") != content:
+            sys.exit(
+                f"{path.name} is out of date: run"
+                " docker compose run --rm checks fix"
+            )
 
 
 if __name__ == "__main__":
