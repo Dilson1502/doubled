@@ -24,6 +24,54 @@
       "seconds": 3.29,
       "text": "9d636a636a2458efe0d6585984f3d208dc051d121c591febe5dd3d38dea2b2a7"
     },
+    "takesTwo": {
+      "seconds": 2.66,
+      "text": "ba59ff34c5b52f11f7d6c0c62b3d21f29f39c5a0e5ea554667a6cfcae8ced332"
+    },
+    "stayStill": {
+      "seconds": 3.3,
+      "text": "af321a86ab6c7fc56949050954a4b58839f33ca3a9a492108fbfe2026fd12e6a"
+    },
+    "repairAlone": {
+      "seconds": 2.95,
+      "text": "2019709a5aa22255de1453b1e3e4a17008d098278397f9d12143a087da0a2342"
+    },
+    "repairSafe": {
+      "seconds": 2.65,
+      "text": "046839508d78d4e328965d06c0640cdba574c734d54cdd2153a02dd4c3b8e4dd"
+    },
+    "repairClue": {
+      "seconds": 3.29,
+      "text": "f7ea4f8d7bdd907228b302bc362bc9fcc39ad69df0271bcbd309dcc9f7ea46a8"
+    },
+    "sabotage": {
+      "seconds": 2.51,
+      "text": "b1a2d44c7092e6d3c536272619dbb7fdca820ea97a7620dcd8f55fa8cc01f163"
+    },
+    "nameFriend": {
+      "seconds": 4.23,
+      "text": "63502ba6fbf46da61a63059956ec5ae67210067ff5f674c314900324abb7921d"
+    },
+    "allAtOnce": {
+      "seconds": 3.88,
+      "text": "c88b8c47c1f558c3545b67f8c372f2731a1f81c7bef30386c5356bdfa8bf038e"
+    },
+    "otherTopic": {
+      "seconds": 3.45,
+      "text": "e7e2308041b1e6034ff484876c9615c23177731aaef3a1a39409a1bde71372f2"
+    },
+    "blendIn": {
+      "seconds": 2.67,
+      "text": "9636bae72b2291b9d6ed0926dc9afd969fed422539492c72cb45cc15dd59e73f"
+    },
+    "askWhy": {
+      "seconds": 2.25,
+      "text": "02e0850ae8c3f34117859e2fb4a2baf7df24f67b4b0955d52504a0307041df9a"
+    },
+    "aiAnswers": {
+      "seconds": 3.0,
+      "text": "8c7354f061468b5d28288320e947d58a6611cc2ad872d910bbc2c5ad9250ad69"
+    },
     "twoVotes": {
       "seconds": 3.46,
       "text": "43fdcddf42383393fdcb7ddd69a9a8fa54e6e82cce220aeb9f64e3ba26085b4d"
@@ -105,6 +153,54 @@
     "motto": {
       "seconds": 3.24,
       "text": "3dfba18f12153a3b7b042cf999328e3690aeaaef663384d5aef7460910027c49"
+    },
+    "takesTwo": {
+      "seconds": 2.43,
+      "text": "39f3a5a669b1a0a9d617da518eaef364ce8ade4ae10b948c542caf1f153ab2d9"
+    },
+    "stayStill": {
+      "seconds": 3.54,
+      "text": "104336ef3179e26e90f9328bd4bd6acb3df1b36067ef7b05fcf2a07030f513dd"
+    },
+    "repairAlone": {
+      "seconds": 3.42,
+      "text": "c8f96e69b314e231fa98ad561288cabfb146bc10d8deaa4b79acd9fe01957f6b"
+    },
+    "repairSafe": {
+      "seconds": 2.73,
+      "text": "5413ad944976ab2f24c7157de860fe151564236e7edbb776842403e79f503b02"
+    },
+    "repairClue": {
+      "seconds": 2.81,
+      "text": "b55c86f8a19ba63478b8a407a0a9992b235d4855762e0603deb43b8fbf4ee668"
+    },
+    "sabotage": {
+      "seconds": 2.97,
+      "text": "94248ae9c1861e38d09d9ecfff77006d43be6ba0a8e1d4424d1e2f7199f1bd26"
+    },
+    "nameFriend": {
+      "seconds": 4.19,
+      "text": "579dbc06ddb8d20a3563892a27d4402d61cbcdc33c14aa5cb3d6019ab56b104a"
+    },
+    "allAtOnce": {
+      "seconds": 3.6,
+      "text": "ee447bc4be09bd25711b572f42a7dcba612544b31072a0a3e78da3dcf22807c5"
+    },
+    "otherTopic": {
+      "seconds": 3.47,
+      "text": "dfe664ed5b2d6c274f3c6c9ff303e11f893111d7600aa2379e73f1a9950071d1"
+    },
+    "blendIn": {
+      "seconds": 2.97,
+      "text": "de45d1747310a31939eefda6234c07fbb7cbf035cda0937feab4167c1976cc29"
+    },
+    "askWhy": {
+      "seconds": 2.57,
+      "text": "deeba044bc7f67ac72cd6668f246ed904200352d5dfd757ebb0feb1ed4dcd17f"
+    },
+    "aiAnswers": {
+      "seconds": 3.22,
+      "text": "36e46a2b6080f2863acc9f430aaf5dae9b35803efa22eaeb6c446d94acc94fd7"
     },
     "twoVotes": {
       "seconds": 3.87,

@@ -3,6 +3,9 @@
 Run it after changing a caption or a voice:
     docker compose run --rm --build narration
 
+It keeps the recordings whose text did not change. Delete the list to record
+everything again, for example with another voice.
+
 It writes one file per caption and language in `frontend/public/voice`, and a
 list with the length of each one and the text that it says. A test of the page
 uses the list to notice a caption that nobody recorded again.
@@ -118,8 +121,24 @@ def _record(
     return {"seconds": round(seconds, 2), "text": mark}
 
 
+def _read_recordings() -> dict[str, dict[str, dict[str, float | str]]]:
+    """Read the list of what was recorded before.
+
+    Returns:
+        The recordings of each language, or nothing without a list.
+    """
+    path = _OUTPUT / "list.json"
+    if not path.exists():
+        return {}
+    found: dict[str, dict[str, dict[str, float | str]]] = json.loads(
+        path.read_text(encoding="utf-8")
+    )
+    return found
+
+
 def main() -> None:
-    """Record every caption in every language."""
+    """Record every caption that is new or has changed."""
+    before = _read_recordings()
     recordings: dict[str, dict[str, dict[str, float | str]]] = {}
     for language, name in _VOICES.items():
         voice = _PIPER.PiperVoice.load(_VOICES_FOLDER / f"{name}.onnx")
@@ -129,10 +148,14 @@ def main() -> None:
         for old in folder.glob("*.mp3"):
             if old.stem not in captions:
                 old.unlink()
-        recordings[language] = {
-            caption: _record(voice, text, folder / f"{caption}.mp3")
-            for caption, text in captions.items()
-        }
+        recordings[language] = {}
+        for caption, text in captions.items():
+            path = folder / f"{caption}.mp3"
+            kept = before.get(language, {}).get(caption)
+            mark = hashlib.sha256(text.encode()).hexdigest()
+            if kept is None or kept["text"] != mark or not path.exists():
+                kept = _record(voice, text, path)
+            recordings[language][caption] = kept
     content = json.dumps(recordings, indent=2) + "\n"
     (_OUTPUT / "list.json").write_text(content, encoding="utf-8")
 

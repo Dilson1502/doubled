@@ -15,7 +15,7 @@ import {
   isChanged,
   measureLift,
 } from './timeline.ts';
-import type {Actor, Bubble, Scene} from './videos.ts';
+import type {Actor, Answers, Bubble, Note, Scene, Steps} from './videos.ts';
 
 const FLOOR_Y = 330;
 const HEIGHT_RATIO = 1.25;
@@ -23,6 +23,8 @@ const ROOM_CODE = 'K7QX';
 const CODE_LETTER_MS = 400;
 const VOTE_FALL = 140;
 const VOTE_FALL_MS = 300;
+const ARROW = 'M3 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-3v-1h3z';
+const ANSWER_SIZE = 40;
 
 /**
  * Convert a distance of the design into one of the screen, where the scene may
@@ -99,6 +101,77 @@ function BubbleDrawing({
       {/* Keep the place of the rest, so that no word changes its line. */}
       <span className="scene-unwritten">{text.slice(letters)}</span>
     </p>
+  );
+}
+
+/**
+ * Draw a card with a text of the game.
+ * @return The card, or null before its moment.
+ */
+function NoteDrawing({
+  note,
+  time,
+}: {
+  readonly note: Note;
+  readonly time: number;
+}): ReactElement | null {
+  const {texts} = useLanguage();
+  if (time < note.at) return null;
+  return (
+    <p
+      className={`scene-note is-${note.tone}`}
+      style={{top: convertLength(note.y)}}
+    >
+      {texts.videoLines[note.text]}
+    </p>
+  );
+}
+
+/**
+ * Draw the steps of a repair at a moment.
+ * @return The steps.
+ */
+function StepsDrawing({
+  steps,
+  time,
+}: {
+  readonly steps: Steps;
+  readonly time: number;
+}): ReactElement {
+  const done = getStep(steps.done, time, 0);
+  return (
+    <div className="scene-steps">
+      {Array.from({length: steps.total}, (_, i) => (
+        <i key={i} className={i < done ? 'is-done' : ''} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Draw who named whom.
+ * @return The answers, or null before they appear.
+ */
+function AnswersDrawing({
+  answers,
+  time,
+}: {
+  readonly answers: Answers;
+  readonly time: number;
+}): ReactElement | null {
+  if (time < answers.at) return null;
+  return (
+    <div className="scene-answers">
+      {answers.pairs.map(([from, to]) => (
+        <div key={from}>
+          <Character color={from} size={ANSWER_SIZE} />
+          <svg viewBox="0 0 7 7" shapeRendering="crispEdges">
+            <path d={ARROW} fill="#ffc94a" />
+          </svg>
+          <Character color={to} size={ANSWER_SIZE} />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -205,6 +278,13 @@ export function SceneDrawing({scene, time}: Props): ReactElement {
           style={{opacity: getNumber(scene.shade ?? 0, time)}}
         />
         <Objects scene={scene} time={time} />
+        {scene.steps && <StepsDrawing steps={scene.steps} time={time} />}
+        {scene.answers && (
+          <AnswersDrawing answers={scene.answers} time={time} />
+        )}
+        {scene.notes?.map((note) => (
+          <NoteDrawing key={note.text} note={note} time={time} />
+        ))}
         {scene.bubbles?.map((bubble) => (
           <BubbleDrawing key={bubble.text} bubble={bubble} time={time} />
         ))}

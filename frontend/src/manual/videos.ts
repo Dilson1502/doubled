@@ -30,6 +30,26 @@ export interface Bubble {
   readonly tone: 'own' | 'other' | 'ai';
 }
 
+/** Describe a card with a text of the game, such as the topic. */
+export interface Note {
+  readonly text: keyof Texts['videoLines'];
+  readonly at: number;
+  readonly y: number;
+  readonly tone: 'main' | 'impostor';
+}
+
+/** Describe the steps of a repair, or the repairs of the group. */
+export interface Steps {
+  readonly total: number;
+  readonly done: ReadonlyArray<Key<number>>;
+}
+
+/** Describe who named whom. All the answers appear at the same moment. */
+export interface Answers {
+  readonly at: number;
+  readonly pairs: ReadonlyArray<readonly [from: Color, to: Color]>;
+}
+
 /** Describe a scene. Only the first four properties are in all of them. */
 export interface Scene {
   readonly caption: keyof Texts['videoCaptions'];
@@ -37,6 +57,9 @@ export interface Scene {
   readonly floor: string;
   readonly actors: readonly Actor[];
   readonly bubbles?: readonly Bubble[];
+  readonly notes?: readonly Note[];
+  readonly steps?: Steps;
+  readonly answers?: Answers;
   /** Darken the characters and the wall, from 0 to 1. */
   readonly shade?: Track;
   /** Bring the two cards from the sides: how far they are. */
@@ -202,6 +225,205 @@ const ABOUT: Video = {
       logo: [
         {at: 1000, value: 130},
         {at: 1700, value: 0},
+      ],
+    },
+  ],
+};
+
+// Repair next to a friend, at both sides of the room.
+const REPAIRER: Actor = {color: 'yellow', size: 72, x: 24};
+const HELPER: Actor = {color: 'blue', size: 72, x: 174};
+
+const REPAIRS: Video = {
+  id: 'repairs',
+  scenes: [
+    {
+      caption: 'takesTwo',
+      ...KITCHEN,
+      actors: [
+        {
+          ...REPAIRER,
+          x: [
+            {at: 200, value: -80},
+            {at: 1300, value: 24},
+          ],
+          hopAt: 3000,
+        },
+        HELPER,
+      ],
+      notes: [{text: 'wantsHelp', at: 1500, y: 60, tone: 'main'}],
+    },
+    {
+      caption: 'stayStill',
+      ...KITCHEN,
+      actors: [REPAIRER, HELPER],
+      steps: {
+        total: 5,
+        done: [
+          {at: 0, value: 0},
+          {at: 800, value: 1},
+          {at: 1500, value: 2},
+          {at: 2200, value: 3},
+          {at: 2900, value: 4},
+          {at: 3600, value: 5},
+        ],
+      },
+      bubbles: [{text: 'askWhere', at: 1200, y: 116, tone: 'other'}],
+    },
+    {
+      caption: 'repairAlone',
+      ...ENGINES,
+      actors: [{color: 'yellow', size: 88, x: 91}],
+      steps: {
+        total: 10,
+        done: [
+          {at: 0, value: 0},
+          {at: 1000, value: 1},
+          {at: 2000, value: 2},
+          {at: 3000, value: 3},
+          {at: 4000, value: 4},
+        ],
+      },
+    },
+    {
+      caption: 'repairSafe',
+      ...ENGINES,
+      actors: [
+        {...REPAIRER, hopAt: 2600},
+        {color: 'orange', size: 72, x: 174, face: 'impostor'},
+      ],
+      steps: {
+        total: 5,
+        done: [
+          {at: 0, value: 2},
+          {at: 1200, value: 3},
+          {at: 2400, value: 4},
+        ],
+      },
+    },
+    {
+      caption: 'repairClue',
+      ...HALLWAY,
+      actors: [
+        {...YELLOW, hopAt: 1700},
+        {...BLUE, hopAt: 1800},
+        {...GREEN, hopAt: 1900},
+        {...ORANGE, hopAt: 2000},
+        {...PINK, hopAt: 2100},
+      ],
+      steps: {
+        total: 6,
+        done: [
+          {at: 0, value: 4},
+          {at: 700, value: 5},
+          {at: 1400, value: 6},
+        ],
+      },
+      notes: [{text: 'clue', at: 2200, y: 116, tone: 'main'}],
+    },
+    {
+      caption: 'sabotage',
+      ...ENGINES,
+      actors: [
+        {color: 'orange', size: 88, x: 91, face: 'impostor', hopAt: 1200},
+      ],
+      shade: [
+        {at: 1500, value: 0},
+        {at: 1800, value: 0.5},
+        {at: 2400, value: 0},
+      ],
+      steps: {
+        total: 6,
+        done: [
+          {at: 0, value: 4},
+          {at: 1800, value: 3},
+        ],
+      },
+    },
+  ],
+};
+
+const TOPIC: Video = {
+  id: 'topic',
+  scenes: [
+    {
+      caption: 'nameFriend',
+      ...HALLWAY,
+      actors: [
+        {color: 'yellow', size: 56, x: 14},
+        {color: 'green', size: 56, x: 76},
+        {color: 'orange', size: 56, x: 138},
+        {color: 'pink', size: 56, x: 200, hopAt: 3600},
+      ],
+      notes: [{text: 'topic', at: 300, y: 60, tone: 'main'}],
+      frame: [
+        {at: 0, value: 72},
+        {at: 1900, value: 134},
+        {at: 2700, value: 196},
+      ],
+    },
+    {
+      caption: 'allAtOnce',
+      ...HALLWAY,
+      actors: [],
+      answers: {
+        at: 900,
+        pairs: [
+          ['yellow', 'pink'],
+          ['green', 'pink'],
+          ['blue', 'pink'],
+          ['orange', 'yellow'],
+        ],
+      },
+    },
+    {
+      caption: 'otherTopic',
+      ...HALLWAY,
+      actors: [
+        {color: 'yellow', size: 72, x: 24},
+        {color: 'orange', size: 72, x: 174, face: 'impostor', hopAt: 2100},
+      ],
+      notes: [
+        {text: 'topic', at: 300, y: 24, tone: 'main'},
+        {text: 'similarTopic', at: 1800, y: 118, tone: 'impostor'},
+      ],
+    },
+    {
+      caption: 'blendIn',
+      ...NIGHT,
+      actors: [
+        {
+          color: 'orange',
+          size: 88,
+          x: 91,
+          face: 'impostor',
+          turns: {at: 2400, face: 'human'},
+        },
+      ],
+      notes: [{text: 'warning', at: 300, y: 60, tone: 'impostor'}],
+    },
+    {
+      caption: 'askWhy',
+      ...HALLWAY,
+      actors: [
+        {color: 'yellow', size: 72, x: 24},
+        {color: 'orange', size: 72, x: 174},
+      ],
+      bubbles: [
+        {text: 'whyHer', at: 300, y: 40, tone: 'own'},
+        {text: 'noReason', at: 2000, y: 112, tone: 'other'},
+      ],
+    },
+    {
+      caption: 'aiAnswers',
+      ...HALLWAY,
+      actors: [
+        {color: 'yellow', size: 72, x: 24},
+        {color: 'blue', size: 72, x: 174, face: 'ai'},
+      ],
+      bubbles: [
+        {text: 'whyMe', at: 300, y: 40, tone: 'own'},
+        {text: 'invented', at: 2000, y: 112, tone: 'ai'},
       ],
     },
   ],
@@ -453,4 +675,11 @@ const HOST: Video = {
 };
 
 /** Hold every video, in the order in which they are offered. */
-export const VIDEOS: readonly Video[] = [ABOUT, VOTES, REPLACED, HOST];
+export const VIDEOS: readonly Video[] = [
+  ABOUT,
+  REPAIRS,
+  TOPIC,
+  VOTES,
+  REPLACED,
+  HOST,
+];

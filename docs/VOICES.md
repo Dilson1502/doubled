@@ -43,4 +43,7 @@ Do it after changing a caption in `es.ts` or `en.ts`, or a voice in
 docker compose run --rm --build narration
 ```
 
+It keeps the recordings whose text did not change. To change a voice, delete
+`frontend/public/voice/list.json` first.
+
 A test of the page fails if a caption is not the one that was recorded.
