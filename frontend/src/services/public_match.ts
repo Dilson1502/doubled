@@ -81,7 +81,11 @@ export function listCues(
   if (after.verdict && !before.verdict) cues.push(after.verdict);
   if (before.phase !== after.phase || before.round !== after.round) {
     if (after.phase === 'map') cues.push('round');
-    if (after.phase === 'meeting') cues.push('meeting');
+    if (after.phase === 'topic') cues.push('meeting');
+    if (after.phase === 'meeting') {
+      // Play one bell only when the match has no topics.
+      cues.push(before.phase === 'topic' ? 'answers' : 'meeting');
+    }
     if (after.phase === 'vote') cues.push('vote');
     return cues;
   }

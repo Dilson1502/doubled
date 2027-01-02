@@ -116,7 +116,7 @@ test('the language changes without leaving the page of the manual', () => {
   press('English');
   screen.getByRole('heading', {name: EN.manualPages.map.title});
   press(EN.previous);
-  screen.getByRole('heading', {name: EN.manualPages.round.title});
+  screen.getByRole('heading', {name: EN.manualPages.topic.title});
 });
 
 test('the manual opens the video that was chosen', () => {

@@ -253,3 +253,49 @@
   padding: 0 24px 16px;
   background: var(--background-deep);
 }
+
+.repair-progress,
+.invitation {
+  display: flex;
+  flex-direction: column;
+  background: var(--background-deep);
+}
+
+.repair-progress {
+  gap: 10px;
+  padding: 16px 24px;
+}
+
+.repair-progress h2 {
+  color: var(--repair);
+  font: 28px/1.1 var(--text-font);
+}
+
+.repair-steps {
+  display: flex;
+  gap: 6px;
+}
+
+.repair-steps i {
+  flex: 1;
+  height: 20px;
+  background: var(--panel);
+}
+
+.repair-steps .is-done {
+  background: var(--repair);
+}
+
+.invitation {
+  gap: 14px;
+  padding: 18px 24px;
+  border-top: 8px solid var(--repair);
+}
+
+.invitation h2 {
+  font: 30px/1.1 var(--text-font);
+}
+
+.invitation p {
+  color: var(--text-soft);
+}

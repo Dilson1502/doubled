@@ -109,6 +109,9 @@ export const ES = {
     `Falta que ${name} termine la entrevista.`,
   missingInterviews: (n: number): string => `Faltan ${n} entrevistas.`,
   allReady: 'Ya pueden empezar.',
+  idealGroup: (n: number): string => `${n} jugadores: partida ideal`,
+  smallGroup: (n: number): string => `${n} jugadores: partida pequeña`,
+  suggestedGroup: 'Se disfruta más con 6 a 8.',
   start: 'EMPEZAR',
   onlyHostChanges: 'Solo quien creó la sala puede cambiar esto.',
   hostStarts: (name: string): string =>
@@ -143,6 +146,9 @@ export const ES = {
   impostorDoes: 'Humano. Sabotea y elimina.',
   aiDoes: 'Ocupa el lugar de otro y escribe como él.',
   crewDoes: 'Repara, conversa y vota.',
+  topicWarning: (n: number, total: number): string =>
+    `En ${n} de las ${total} rondas, el tema del impostor es distinto al del ` +
+    'grupo.',
 
   // Walk on the map.
   round: (n: number, total: number): string => `RONDA ${n}/${total}`,
@@ -159,9 +165,20 @@ export const ES = {
   repair: 'REPARAR',
   repairing: (seconds: number): string => `QUIETO ${seconds}`,
   repaired: 'LISTO',
+  help: 'AYUDAR',
+  waitingForHelp: 'ESPERANDO',
+  othersRepair: 'EN OBRA',
+  asksForHelp: (name: string): string => `${name} quiere reparar contigo`,
+  takesTwo: 'Hacen falta dos. Tardan 5 segundos.',
+  waitHere: 'Hacen falta dos. Espera aquí a que alguien te ayude.',
+  notNow: 'AHORA NO',
+  repairingWith: (name: string): string => `Reparando con ${name}`,
+  repairingAlone: 'Reparando a solas',
+  stayStill: 'No se muevan. Pueden seguir hablando.',
+  stayStillAlone: 'No te muevas. Si alguien ayuda, tardan menos.',
   meeting: 'REUNIÓN',
   meetingAsked: 'PEDIDA',
-  sabotaged: (zone: string): string => `Sabotearon: ${zone}. Se pierden 2.`,
+  sabotaged: (zone: string): string => `Sabotearon: ${zone}. Se pierde 1.`,
   clueAi: (zone: string): string =>
     `Pista: la IA tomó a su víctima en ${zone}.`,
   clueElimination: (zone: string): string =>
@@ -181,6 +198,29 @@ export const ES = {
   eliminate: 'ELIMINAR',
   oneAction: 'Una acción por ronda. Eliminar se activa desde la ronda 2.',
   actionUsed: 'Ya usaste tu acción de esta ronda.',
+  noActionInRepair: 'No puedes actuar durante una reparación.',
+
+  // Answer the topic of the round.
+  topicTitle: 'TEMA DE LA RONDA',
+  pickFriend: 'Elige a un amigo',
+  topicOfGroup:
+    'El tema no saldrá en la reunión. No lo digas con sus palabras.',
+  topicIsDifferent:
+    'Tu tema es distinto al del grupo. Deduce el suyo y disimula.',
+  topicIsSame: 'Esta ronda tienes el mismo tema que el grupo.',
+  answersTogether: 'Las respuestas salen todas a la vez.',
+  whoNamedWhom: 'Quién nombró a quién',
+  askWhy: '¿Por qué?',
+  noAnswer: 'Sin respuesta',
+  named: 'nombró a',
+  topicOfCharacter: 'Tema de tu personaje',
+  aiNamed: (name: string): string => `La IA nombró a ${name} por ti`,
+  aiIsThinking: 'La IA todavía no ha respondido por ti',
+  whomWouldYouName: '¿A quién nombrarías tú?',
+  onlyYouSeeAnswer: 'Tu respuesta solo la ves tú.',
+  youSeeBothTopics: 'Tú sí ves los dos temas.',
+  groupTopic: 'Tema del grupo',
+  impostorTopic: 'Tema del impostor',
 
   // Meet, vote and count.
   wasEliminated: (names: string): string => `Eliminaron a ${names}.`,
@@ -249,6 +289,13 @@ export const ES = {
   replacedIn: (name: string, round: number): string =>
     `Reemplazó a ${name} en la ronda ${round}.`,
   rematch: 'REVANCHA',
+  seeTopics: 'VER LOS TEMAS',
+  topicsTitle: 'LOS TEMAS',
+  roundNumber: (n: number): string => `Ronda ${n}`,
+  hadSameTopic: (name: string): string => `${name} tenía el mismo tema`,
+  gotTopic: (name: string): string => `A ${name} le salió:`,
+  namedSomebody: (name: string): string => `Nombró a ${name}`,
+  namedNobody: 'No respondió',
   share: 'COMPARTIR',
   shared: 'COPIADO',
 
@@ -260,6 +307,7 @@ export const ES = {
   done: 'LISTO',
   phases: {
     map: 'Mapa',
+    topic: 'Tema',
     meeting: 'Reunión',
     vote: 'Votos',
     result: 'Resultado',
@@ -279,9 +327,22 @@ export const ES = {
       title: 'Una ronda',
       points: [
         'Mapa: camina, repara y habla con quien esté en tu sala.',
-        'Reunión: todos escriben. Es el momento de acusar y defenderse.',
+        'Tema: todos responden una pregunta con el nombre de un amigo.',
+        'Reunión: se ve quién nombró a quién. Pregunten por qué, acusen y ' +
+          'defiéndanse.',
         'Votos y resultado: se sabe quién sale o qué acusación falló.',
         'Son 5 rondas, o 3 si hay un solo enemigo.',
+      ],
+    },
+    topic: {
+      title: 'El tema',
+      points: [
+        'Hay 20 segundos para responder. Las respuestas salen todas a la vez.',
+        'Al impostor le toca un tema parecido, pero distinto, en 3 de 5 ' +
+          'rondas, o en 2 de 3. Nadie sabe en cuáles.',
+        'La reunión no muestra el tema. El chat devuelve los mensajes que lo ' +
+          'copian: no lo digan en voz alta.',
+        'La IA responde como si fuera tu amigo, pero no tiene sus recuerdos.',
       ],
     },
     map: {
@@ -289,8 +350,10 @@ export const ES = {
       points: [
         'Toca una baldosa y tu personaje camina hasta allí.',
         'Solo ves a quien está en tu misma sala.',
-        'Reparar toma 5 segundos sin moverte. Con 8 reparaciones, el grupo ' +
-          'recibe una pista.',
+        'Reparan dos en la misma sala, 5 segundos sin moverse. Si quedan 4 o ' +
+          'menos, también sirve uno solo en 10 segundos.',
+        'Con 6 reparaciones, o 4 en partidas de 3 rondas, el grupo recibe ' +
+          'una pista.',
         'Quedarte a solas es peligroso. Ahí atacan los dos enemigos.',
       ],
     },
@@ -309,8 +372,11 @@ export const ES = {
       title: 'Si eres el impostor',
       points: [
         'Tienes una acción por ronda: sabotear o eliminar.',
-        'Sabotear quita 2 reparaciones y todos saben en qué sala fue.',
-        'Eliminar solo sirve a solas con alguien, desde la ronda 2.',
+        'Sabotear quita 1 reparación y todos saben en qué sala fue.',
+        'Eliminar solo sirve a solas con alguien, desde la ronda 2, y nunca ' +
+          'durante una reparación.',
+        'Cuando tu tema es distinto, se te avisa. Deduce el del grupo por ' +
+          'lo que dicen.',
         'La IA no es tu aliada. Si intentas eliminarla, fallas y gastas la ' +
           'acción.',
       ],
@@ -328,7 +394,8 @@ export const ES = {
     host: {
       title: 'Crear una sala',
       points: [
-        'Elige si habrá IA. Con 4 jugadores, la IA juega sin impostor.',
+        'Se disfruta más con 6 a 8 jugadores. Con 4, la IA juega sin ' +
+          'impostor.',
         'Elige de 1 a 3 vidas por jugador. Con más vidas es más fácil ' +
           'descubrir a los enemigos.',
         'Comparte el link o el código. Nadie tiene que registrarse.',
@@ -428,5 +495,6 @@ export const ES = {
     wrong_phase: 'Ya pasó el momento de hacer eso.',
     unreachable: 'No se puede llegar allí.',
     too_fast: 'Muy rápido. Espera un segundo.',
+    quotes_topic: 'Eso copia el tema. Dilo con otras palabras.',
   },
 };

@@ -13,9 +13,11 @@ import {
 import {afterEach, beforeEach, expect, test, vi} from 'vitest';
 
 import {App} from '../src/app.tsx';
+import {ChatForm} from '../src/components/chat.tsx';
 import {EN} from '../src/i18n/en.ts';
 import {ES} from '../src/i18n/es.ts';
 import {setLanguage} from '../src/i18n/index.ts';
+import type {ActionRejected} from '../src/protocol.ts';
 import {SimulatedGame} from '../src/simulation/game.ts';
 import {SCENES} from '../src/simulation/scenes.ts';
 import type {SceneName} from '../src/simulation/scenes.ts';
@@ -305,4 +307,77 @@ test('the page says when the game is open somewhere else', () => {
   press(ES.playHere);
   expect(game.getState().link).toBe('open');
   expect(screen.queryByText(ES.elsewhereTitle)).toBeNull();
+});
+
+test('a player answers the topic with the name of a friend', () => {
+  const game = openScene('topic');
+  const button = screen.getByRole('button', {name: ES.confirm});
+  expect(button).toHaveProperty('disabled', true);
+  fireEvent.click(screen.getByRole('button', {name: 'Nico'}));
+  press(ES.confirm);
+  expect(game.act).toHaveBeenCalledWith({type: 'answer_topic', named: 'c3'});
+  screen.getByText(ES.done);
+});
+
+test('only the impostor reads that the topic is different', () => {
+  openScene('topic');
+  screen.getByText(ES.topicOfGroup);
+  cleanup();
+  openScene('topic_other');
+  screen.getByText(ES.topicIsDifferent);
+  cleanup();
+  openScene('topic_same');
+  screen.getByText(ES.topicIsSame);
+});
+
+test('the guess of a replaced player stays in the page', () => {
+  const game = openScene('topic_replaced');
+  fireEvent.click(screen.getByRole('button', {name: 'Nico'}));
+  expect(game.act).not.toHaveBeenCalledWith(
+    expect.objectContaining({type: 'answer_topic'}),
+  );
+});
+
+test('a player helps, or says no to whoever asks for a repair', () => {
+  const game = openScene('encounter_invited');
+  press(ES.notNow);
+  expect(screen.queryByText(ES.takesTwo)).toBeNull();
+  press(ES.help);
+  expect(game.act).toHaveBeenCalledWith({type: 'repair'});
+});
+
+test('the impostor cannot act during a repair', () => {
+  openScene('encounter_repair_impostor');
+  screen.getByText(ES.noActionInRepair);
+  for (const name of [ES.sabotage, ES.eliminate]) {
+    expect(screen.getByRole('button', {name})).toHaveProperty('disabled', true);
+  }
+});
+
+test('a message that copies the topic comes back to the field', () => {
+  const draw = (rejection: ActionRejected | null) => (
+    <ChatForm placeholder="" rejection={rejection} onSend={vi.fn()} />
+  );
+  const {rerender} = render(draw(null));
+  write(ES.message, 'llega tarde a su propia boda');
+  press(ES.send);
+  expect(screen.queryByDisplayValue('llega tarde a su propia boda')).toBeNull();
+  rerender(
+    draw({
+      v: 1,
+      gen: 1,
+      n: 1,
+      type: 'rejected',
+      action: null,
+      code: 'quotes_topic',
+    }),
+  );
+  screen.getByDisplayValue('llega tarde a su propia boda');
+});
+
+test('the end shows the topic of each round', () => {
+  openScene('ending_crew');
+  press(ES.seeTopics);
+  screen.getByText(ES.roundNumber(1));
+  screen.getByText(ES.namedNobody);
 });

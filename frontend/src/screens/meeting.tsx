@@ -4,6 +4,7 @@
 
 import type {ReactElement} from 'react';
 
+import {Answers} from '../components/answers.tsx';
 import {Button} from '../components/button.tsx';
 import {Character} from '../components/character.tsx';
 import {ChatForm, ChatLog} from '../components/chat.tsx';
@@ -53,21 +54,24 @@ export function Meeting({match, maxLives, onAct}: Props): ReactElement {
         {eliminated.length > 0 && (
           <p className="banner">{texts.wasEliminated(eliminated.join(', '))}</p>
         )}
-        <div className="table">
-          <ul>
-            {people.map(({id, name, color}) => (
-              <li key={id}>
-                <span>{id === own ? texts.you : name}</span>
-                <Character
-                  color={color}
-                  size={people.length > MANY ? SMALL : SIZE}
-                />
-              </li>
-            ))}
-          </ul>
-          <div className="table-top" />
-          <div className="table-base" />
-        </div>
+        <Answers match={match} />
+        {match.view.answers.length === 0 && (
+          <div className="table">
+            <ul>
+              {people.map(({id, name, color}) => (
+                <li key={id}>
+                  <span>{id === own ? texts.you : name}</span>
+                  <Character
+                    color={color}
+                    size={people.length > MANY ? SMALL : SIZE}
+                  />
+                </li>
+              ))}
+            </ul>
+            <div className="table-top" />
+            <div className="table-base" />
+          </div>
+        )}
         <ChatLog className="meeting-log" count={lines.length}>
           {lines.map((line, i) => {
             const {id, name, color} = findCharacter(match, line.character);
@@ -89,6 +93,7 @@ export function Meeting({match, maxLives, onAct}: Props): ReactElement {
         )}
         <ChatForm
           placeholder={texts.accuse}
+          rejection={match.rejection}
           onSend={(text) => onAct({type: 'talk', text})}
         />
         <Button isDisabled>{texts.voteIn(left)}</Button>

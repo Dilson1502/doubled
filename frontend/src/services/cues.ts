@@ -46,6 +46,12 @@ const CUES = {
     {...BEEP, at: 0.52, tone: -2, seconds: 0.22},
     {...BELL, at: 0.78, tone: 4, seconds: 1},
   ],
+  answers: [
+    {...BEEP, tone: -7, seconds: 0.07},
+    {...BEEP, at: 0.1, tone: -4, seconds: 0.07},
+    {...BEEP, at: 0.2, tone: 0, seconds: 0.07},
+    {...BELL, at: 0.32, tone: 5, seconds: 0.9},
+  ],
   vote: [
     {...BELL, tone: -17, seconds: 0.5, gain: 0.4},
     {...BELL, at: 0.3, tone: -17, seconds: 0.5, gain: 0.4},

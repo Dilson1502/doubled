@@ -109,6 +109,9 @@ export const EN: typeof ES = {
   missingInterview: (name) => `${name} still has to finish the interview.`,
   missingInterviews: (n) => `${n} interviews to finish.`,
   allReady: 'You can start now.',
+  idealGroup: (n) => `${n} players: great size`,
+  smallGroup: (n) => `${n} players: small game`,
+  suggestedGroup: 'It is more fun with 6 to 8.',
   start: 'START',
   onlyHostChanges: 'Only the host can change this.',
   hostStarts: (name) => `${name} starts the game when everyone is in.`,
@@ -143,6 +146,9 @@ export const EN: typeof ES = {
   impostorDoes: 'Human. Sabotages and eliminates.',
   aiDoes: "Takes a player's place and writes like them.",
   crewDoes: 'Repairs, chats and votes.',
+  topicWarning: (n, total) =>
+    `In ${n} of the ${total} rounds, the impostor's topic differs from the ` +
+    "group's.",
 
   // Walk on the map.
   round: (n, total) => `ROUND ${n}/${total}`,
@@ -157,9 +163,20 @@ export const EN: typeof ES = {
   repair: 'REPAIR',
   repairing: (seconds) => `HOLD ${seconds}`,
   repaired: 'DONE',
+  help: 'HELP',
+  waitingForHelp: 'WAITING',
+  othersRepair: 'IN USE',
+  asksForHelp: (name) => `${name} wants to repair with you`,
+  takesTwo: 'It takes two people and 5 seconds.',
+  waitHere: 'It takes two. Wait here until someone helps you.',
+  notNow: 'NOT NOW',
+  repairingWith: (name) => `Repairing with ${name}`,
+  repairingAlone: 'Repairing alone',
+  stayStill: 'Stay still. You can keep talking.',
+  stayStillAlone: "Don't move. It is faster if someone helps.",
   meeting: 'MEETING',
   meetingAsked: 'ASKED',
-  sabotaged: (zone) => `Sabotage: ${zone}. 2 repairs lost.`,
+  sabotaged: (zone) => `Sabotage: ${zone}. 1 repair lost.`,
   clueAi: (zone) => `Clue: the AI took its victim in: ${zone}.`,
   clueElimination: (zone) => `Clue: the last elimination was in: ${zone}.`,
 
@@ -177,6 +194,28 @@ export const EN: typeof ES = {
   eliminate: 'ELIMINATE',
   oneAction: 'One action per round. Eliminate unlocks in round 2.',
   actionUsed: 'You already used your action in this round.',
+  noActionInRepair: "You can't act during a repair.",
+
+  // Answer the topic of the round.
+  topicTitle: "THIS ROUND'S TOPIC",
+  pickFriend: 'Pick a friend',
+  topicOfGroup: "The topic won't show in the meeting. Don't quote it.",
+  topicIsDifferent:
+    "Your topic differs from the group's. Work out theirs and blend in.",
+  topicIsSame: 'This round you have the same topic as the group.',
+  answersTogether: 'All answers appear at the same time.',
+  whoNamedWhom: 'Who named whom',
+  askWhy: 'Ask why.',
+  noAnswer: 'No answer',
+  named: 'named',
+  topicOfCharacter: "Your character's topic",
+  aiNamed: (name) => `The AI named ${name} for you`,
+  aiIsThinking: 'The AI has not answered for you yet',
+  whomWouldYouName: 'Who would you name?',
+  onlyYouSeeAnswer: 'Only you see your answer.',
+  youSeeBothTopics: 'You can see both topics.',
+  groupTopic: "Group's topic",
+  impostorTopic: "Impostor's topic",
 
   // Meet, vote and count.
   wasEliminated: (names) => `Eliminated: ${names}.`,
@@ -245,6 +284,13 @@ export const EN: typeof ES = {
   whatAiWrote: (name) => `What the AI wrote as ${name}`,
   replacedIn: (name, round) => `It replaced ${name} in round ${round}.`,
   rematch: 'REMATCH',
+  seeTopics: 'SEE THE TOPICS',
+  topicsTitle: 'THE TOPICS',
+  roundNumber: (n) => `Round ${n}`,
+  hadSameTopic: (name) => `${name} had the same topic`,
+  gotTopic: (name) => `${name} got:`,
+  namedSomebody: (name) => `Named ${name}`,
+  namedNobody: 'Did not answer',
   share: 'SHARE',
   shared: 'COPIED',
 
@@ -256,6 +302,7 @@ export const EN: typeof ES = {
   done: 'DONE',
   phases: {
     map: 'Map',
+    topic: 'Topic',
     meeting: 'Meeting',
     vote: 'Votes',
     result: 'Result',
@@ -275,9 +322,22 @@ export const EN: typeof ES = {
       title: 'One round',
       points: [
         'Map: walk, repair and talk to whoever is in your room.',
-        'Meeting: everyone writes. Time to accuse and defend.',
+        "Topic: everyone answers a question with a friend's name.",
+        'Meeting: you see who named whom. Ask why, accuse and defend.',
         'Votes and result: see who leaves or which accusation failed.',
         'There are 5 rounds, or 3 with a single enemy.',
+      ],
+    },
+    topic: {
+      title: 'The topic',
+      points: [
+        'You have 20 seconds to answer. All answers appear at the same time.',
+        'The impostor gets a similar but different topic in 3 of 5 rounds, ' +
+          'or in 2 of 3. Nobody knows which ones.',
+        'The meeting does not show the topic. The chat returns messages that ' +
+          "copy it, so don't say it out loud either.",
+        'The AI answers as if it were your friend, but it has none of their ' +
+          'memories.',
       ],
     },
     map: {
@@ -285,8 +345,9 @@ export const EN: typeof ES = {
       points: [
         'Tap a tile and your character walks there.',
         'You only see people in the same room as you.',
-        'A repair takes 5 seconds without moving. At 8 repairs, the group ' +
-          'gets a clue.',
+        'Two people in the same room repair it, 5 seconds without moving. ' +
+          'With 4 or fewer left, one can also do it alone in 10 seconds.',
+        'At 6 repairs, or 4 in 3-round games, the group gets a clue.',
         'Being alone is dangerous. That is when both enemies strike.',
       ],
     },
@@ -306,8 +367,11 @@ export const EN: typeof ES = {
       title: 'If you are the impostor',
       points: [
         'You get one action per round: sabotage or eliminate.',
-        'Sabotage undoes 2 repairs and everyone learns which room it was.',
-        'Eliminating only works alone with someone, from round 2.',
+        'Sabotage undoes 1 repair and everyone learns which room it was.',
+        'Eliminating only works alone with someone, from round 2, and never ' +
+          'during a repair.',
+        'You are told when your topic is different. Work out the one of the ' +
+          'group from what they say.',
         'The AI is not your ally. Try to eliminate it and you fail and waste ' +
           'your action.',
       ],
@@ -326,7 +390,7 @@ export const EN: typeof ES = {
     host: {
       title: 'Hosting a room',
       points: [
-        'Choose whether there is an AI. With 4 players, it plays without an ' +
+        'It is more fun with 6 to 8 players. With 4, the AI plays without an ' +
           'impostor.',
         'Choose 1 to 3 lives per player. More lives make enemies easier to ' +
           'find.',
@@ -427,5 +491,6 @@ export const EN: typeof ES = {
     wrong_phase: 'It is too late for that.',
     unreachable: 'You cannot get there.',
     too_fast: 'Too fast. Wait a second.',
+    quotes_topic: 'That copies the topic. Use other words.',
   },
 };

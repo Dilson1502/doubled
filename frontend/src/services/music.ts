@@ -52,6 +52,7 @@ const FOOTSTEP: Note = {
 /** Set how many steps go between two beats, and how many notes fall on them. */
 const MOODS: Readonly<Record<Phase, {pulse: number; density: number}>> = {
   map: {pulse: 8, density: 0.12},
+  topic: {pulse: 4, density: 0.02},
   meeting: {pulse: 4, density: 0.05},
   vote: {pulse: 2, density: 0},
   result: {pulse: 16, density: 0.04},

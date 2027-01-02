@@ -100,6 +100,7 @@ export function Setup({
           <dd>{rounds}</dd>
         </dl>
         <p>{ais === 0 ? texts.noteWithoutAi : texts.noteWithAi}</p>
+        <p>{texts.suggestedGroup}</p>
       </section>
       <Button onPress={() => onSave({ais, lives})}>{texts.save}</Button>
     </Screen>

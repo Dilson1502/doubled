@@ -69,9 +69,9 @@
 
 .picture-phases {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  padding: 14px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 14px 8px;
   background: var(--panel);
   text-align: center;
 }
@@ -95,6 +95,10 @@
   border-color: var(--border);
 }
 
+.picture-phases > .is-topic {
+  border-color: var(--ai);
+}
+
 .picture-phases > .is-vote {
   border-color: var(--impostor);
 }
@@ -108,6 +112,31 @@
 .picture-phases b {
   color: var(--main);
   font: 12px var(--title-font);
+}
+
+.picture-phases .picture-question {
+  font-size: 32px;
+}
+
+.picture-answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+  background: var(--panel);
+}
+
+.picture-answers > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 10px 4px;
+  border-top: 6px solid var(--main);
+  background: var(--background-deep);
+}
+
+.picture-answers > .is-other {
+  border-color: var(--impostor);
 }
 
 .picture-lines {

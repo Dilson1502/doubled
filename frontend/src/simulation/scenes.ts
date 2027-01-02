@@ -21,14 +21,24 @@ const HOUR_MS = 3_600_000;
 const QUOTA_HOURS = 5;
 const NUMBERS = {
   minPlayers: 4,
-  goal: 8,
+  goal: 6,
+  otherTopics: 3,
   repairs: 3,
   shortMatch: 3,
   longMatch: 5,
   lastRound: 4,
 };
 /** Show these seconds on each clock, as in the design. */
-const LEFT = {map: 75, talk: 18, meeting: 72, vote: 15, result: 11, wait: 45};
+const LEFT = {
+  map: 75,
+  talk: 18,
+  topic: 14,
+  repair: 2,
+  meeting: 72,
+  vote: 15,
+  result: 11,
+  wait: 45,
+};
 
 const LIFELESS: Partial<Secrets> = {lives: 0, can_vote: false};
 const IMPOSTOR: Partial<Secrets> = {
@@ -100,6 +110,9 @@ export function createView(
     clue: null,
     repaired_rooms: [],
     encounter_ends_at_ms: null,
+    room_repair: null,
+    other_topics: NUMBERS.otherTopics,
+    answers: [],
     votes: ['impostor', 'ai'],
     own: {
       character: OWN,
@@ -110,6 +123,10 @@ export function createView(
       can_act: false,
       impostor: null,
       ais: [],
+      topic: null,
+      has_other_topic: false,
+      topic_answer: null,
+      both_topics: null,
       ...own,
     },
     characters: CAST.map(({id, name, color}) => ({
@@ -127,6 +144,61 @@ export function createView(
 }
 
 /**
+ * Invent whom each character names.
+ * @param people Identifiers of who answers.
+ * @return The answers. The last one does not answer.
+ */
+export function createAnswers(
+  people: ReadonlyArray<string>,
+): PlayerView['answers'] {
+  return people.map((character, i) => {
+    const named = character === PURPLE ? OWN : PURPLE;
+    return {
+      character,
+      named: i > 0 && i === people.length - 1 ? null : named,
+    };
+  });
+}
+
+/** Hold the topics of the scenes. */
+const TOPIC = {group: 'late_to_wedding', impostor: 'forget_birthday'};
+
+/**
+ * Create the moment of the topic.
+ * @param own What is different in the secrets of the player.
+ * @param change What is different from the usual view.
+ * @return The state.
+ */
+function showTopic(
+  own: Partial<Secrets> = {},
+  change: Partial<PlayerView> = {},
+): Partial<GameState> {
+  const secrets = {topic: TOPIC.group, ...own};
+  return showMatch(
+    createView(LEFT.topic, secrets, {phase: 'topic', ...change}),
+  );
+}
+
+/**
+ * Show a conversation during a repair.
+ * @param own What is different in the secrets of the player.
+ * @param characters Who repairs, or who asks for help.
+ * @param isGoing Whether the repair has started.
+ * @return The state.
+ */
+function showRepair(
+  own: Partial<Secrets>,
+  characters: ReadonlyArray<string>,
+  isGoing: boolean,
+): Partial<GameState> {
+  const endsAt = Date.now() + LEFT.repair * SECOND_MS;
+  const repair = {characters, ends_at_ms: isGoing ? endsAt : null};
+  return showMatch(
+    createView(LEFT.talk, own, {chat: TALK.slice(0, 2), room_repair: repair}),
+  );
+}
+
+/**
  * Take some characters out of play.
  * @param ids Identifiers of the characters.
  * @return Every character.
@@ -135,6 +207,20 @@ function eliminate(...ids: string[]): PlayerView['characters'] {
   return createView(0).characters.map((person) =>
     ids.includes(person.id) ? {...person, status: 'eliminated'} : person,
   );
+}
+
+/**
+ * Fill the match with the most people that fit.
+ * @return Every character.
+ */
+function createEight(): PlayerView['characters'] {
+  const extras = EXTRAS.map(({id, name, color}) => ({
+    id,
+    name,
+    color,
+    status: 'in_play' as const,
+  }));
+  return [...createView(0).characters, ...extras];
 }
 
 const TALK: ReadonlyArray<ChatLine> = [
@@ -152,6 +238,13 @@ const DISCUSSION: ReadonlyArray<ChatLine> = [
   writeLine(BLUE, 'beto is talking so weird, watch out'),
   writeLine(OWN, 'nico did not remember round 1'),
 ];
+
+const PAST_TOPICS = [
+  [TOPIC.group, TOPIC.impostor, PINK],
+  ['burnt_rice', 'burnt_rice', PURPLE],
+  ['asleep_at_movies', 'asleep_in_class', BLUE],
+  ['ten_cats', 'talk_to_plants', null],
+] as const;
 
 /**
  * Create the state of a screen of the match.
@@ -199,6 +292,12 @@ function showEnding(
     },
   ];
   const hasCrewWon = !hasImpostorWon && !hasAiWon;
+  const topics = PAST_TOPICS.map(([group, impostor, named], i) => ({
+    round: i + 1,
+    group,
+    impostor,
+    named,
+  }));
   return showMatch(createView(0, {}, {phase: 'reveal'}), {
     ending: {
       v: 1,
@@ -207,6 +306,7 @@ function showEnding(
       type: 'ended',
       crew_has_won: hasCrewWon,
       enemies,
+      topics,
     },
   });
 }
@@ -254,6 +354,16 @@ export const SCENES = {
       }),
     };
   },
+  lobby_eight: () => {
+    const {seats} = createLobby();
+    const extras = EXTRAS.map(({name, color}) => ({
+      name,
+      color,
+      is_host: false,
+      is_ready: true,
+    }));
+    return {lobby: createLobby({seats: [...seats, ...extras]})};
+  },
   lobby_guest: () => ({lobby: createLobby({own_seat: 1})}),
   quota_day: () => showQuota('day', QUOTA_HOURS * HOUR_MS),
   quota_pace: () => showQuota('pace', LEFT.wait * SECOND_MS),
@@ -277,12 +387,50 @@ export const SCENES = {
   encounter: () => showMatch(createView(LEFT.talk, {}, {chat: TALK})),
   encounter_impostor: () =>
     showMatch(createView(LEFT.talk, IMPOSTOR, {chat: TALK})),
+  encounter_invited: () => showRepair({}, [BLUE], false),
+  encounter_waiting: () => showRepair({}, [OWN], false),
+  encounter_repair: () => showRepair({}, [OWN, BLUE], true),
+  encounter_repair_impostor: () => showRepair(IMPOSTOR, [OWN, BLUE], true),
+  topic: () => showTopic(),
+  topic_other: () =>
+    showTopic({...IMPOSTOR, topic: TOPIC.impostor, has_other_topic: true}),
+  topic_same: () => showTopic(IMPOSTOR),
+  topic_eight: () => showTopic({}, {characters: createEight()}),
+  topic_replaced: () =>
+    showTopic({standing: 'replaced', ais: [OWN], topic_answer: PURPLE}),
+  topic_eliminated: () =>
+    showTopic(
+      {
+        standing: 'eliminated',
+        impostor: ORANGE,
+        ais: [BLUE],
+        topic: null,
+        both_topics: TOPIC,
+      },
+      {characters: eliminate(OWN)},
+    ),
+  meeting_eight: () => {
+    const characters = createEight();
+    const answers = createAnswers(characters.map(({id}) => id));
+    return showMatch(
+      createView(
+        LEFT.meeting,
+        {},
+        {phase: 'meeting', characters, answers, chat: DISCUSSION},
+      ),
+    );
+  },
   meeting: () =>
     showMatch(
       createView(
         LEFT.meeting,
         {},
-        {phase: 'meeting', characters: eliminate(PINK), chat: DISCUSSION},
+        {
+          phase: 'meeting',
+          characters: eliminate(PINK),
+          answers: createAnswers([OWN, BLUE, GREEN, ORANGE, PURPLE]),
+          chat: DISCUSSION,
+        },
       ),
       {eliminated: [PINK]},
     ),
@@ -290,16 +438,10 @@ export const SCENES = {
     showMatch(
       createView(LEFT.vote, {}, {phase: 'vote', characters: eliminate(PINK)}),
     ),
-  vote_eight: () => {
-    const view = createView(LEFT.vote, {}, {phase: 'vote'});
-    const extras = EXTRAS.map(({id, name, color}) => ({
-      id,
-      name,
-      color,
-      status: 'in_play' as const,
-    }));
-    return showMatch({...view, characters: [...view.characters, ...extras]});
-  },
+  vote_eight: () =>
+    showMatch(
+      createView(LEFT.vote, {}, {phase: 'vote', characters: createEight()}),
+    ),
   no_vote: () => showMatch(createView(LEFT.vote, LIFELESS, {phase: 'vote'})),
   result: () =>
     showMatch(createView(LEFT.result, {lives: 1}, {phase: 'result'}), {

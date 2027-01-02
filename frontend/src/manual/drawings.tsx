@@ -16,7 +16,7 @@ export type PageName = keyof Texts['manualPages'];
 
 const ARROW = 'M3 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-3h-3v-1h3z';
 // Repeat the durations of `backend/src/config/rules.py`, in seconds.
-const PHASE_SECONDS = {map: 75, meeting: 90, vote: 20, result: 15};
+const PHASE_SECONDS = {map: 75, topic: 20, meeting: 90, vote: 20, result: 15};
 const ROOMS: readonly Zone[] = ['laboratory', 'kitchen', 'engines', 'storage'];
 
 /**
@@ -80,13 +80,14 @@ function GoalPicture(): ReactElement {
 }
 
 /**
- * Draw the four phases of a round and how long each one takes.
+ * Draw the phases of a round and how long each one takes.
  * @return The picture.
  */
 function RoundPicture(): ReactElement {
   const {texts} = useLanguage();
   const icons = {
     map: <Character color="yellow" size={48} />,
+    topic: <b className="picture-question">?</b>,
     meeting: (
       <span className="picture-lines">
         <i />
@@ -102,7 +103,7 @@ function RoundPicture(): ReactElement {
     ),
     result: <Lives lives={1} max={2} size={24} />,
   };
-  const phases = ['map', 'meeting', 'vote', 'result'] as const;
+  const phases = ['map', 'topic', 'meeting', 'vote', 'result'] as const;
   return (
     <div className="picture-phases">
       {phases.map((phase) => (
@@ -110,6 +111,34 @@ function RoundPicture(): ReactElement {
           <div>{icons[phase]}</div>
           <span>{texts.phases[phase]}</span>
           <b>{PHASE_SECONDS[phase]} s</b>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Draw three friends who name the same one, and the impostor, who does not.
+ * @return The picture.
+ */
+function TopicPicture(): ReactElement {
+  const answers = [
+    ['yellow', 'purple', false],
+    ['green', 'purple', false],
+    ['blue', 'purple', false],
+    ['orange', 'pink', true],
+  ] as const;
+  return (
+    <div className="picture-answers">
+      {answers.map(([from, to, isImpostor]) => (
+        <div key={from} className={isImpostor ? 'is-other' : ''}>
+          <Character
+            color={from}
+            size={40}
+            face={isImpostor ? 'impostor' : 'human'}
+          />
+          <Arrow />
+          <Character color={to} size={40} />
         </div>
       ))}
     </div>
@@ -234,6 +263,7 @@ function HostPicture(): ReactElement {
 export const PICTURES: Readonly<Record<PageName, () => ReactElement>> = {
   goal: GoalPicture,
   round: RoundPicture,
+  topic: TopicPicture,
   map: MapPicture,
   votes: VotesPicture,
   impostor: ImpostorPicture,

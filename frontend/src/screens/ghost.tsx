@@ -4,6 +4,7 @@
 
 import type {ReactElement} from 'react';
 
+import {Answers} from '../components/answers.tsx';
 import {Character} from '../components/character.tsx';
 import {ChatLog} from '../components/chat.tsx';
 import {Clock} from '../components/clock.tsx';
@@ -63,6 +64,18 @@ export function Ghost({match, onAct}: Props): ReactElement {
     eliminated: texts.eliminatedTitle,
     expelled: texts.expelledTitle,
   };
+  const drawLines = (from: number, to?: number) =>
+    chat
+      .slice(from, to)
+      .map((line, i) => (
+        <Line
+          key={from + i}
+          match={match}
+          line={line}
+          texts={texts}
+          hasRoom={!isReplaced}
+        />
+      ));
   return (
     <div className="ghost">
       <Screen isTight left={<Clock match={match} />}>
@@ -87,15 +100,9 @@ export function Ghost({match, onAct}: Props): ReactElement {
           </h2>
           <ChatLog className="ghost-log" count={chat.length}>
             {chat.length === 0 && <p className="hint">{texts.nothingYet}</p>}
-            {chat.map((line, i) => (
-              <Line
-                key={i}
-                match={match}
-                line={line}
-                texts={texts}
-                hasRoom={!isReplaced}
-              />
-            ))}
+            {drawLines(0, match.oldLines)}
+            <Answers match={match} />
+            {drawLines(match.oldLines)}
           </ChatLog>
         </section>
         <div className="ghost-question">

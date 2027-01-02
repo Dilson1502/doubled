@@ -6,6 +6,7 @@ import {useEffect, useRef, useState} from 'react';
 import type {FormEvent, ReactElement, ReactNode} from 'react';
 
 import {useLanguage} from '../i18n/index.ts';
+import type {ActionRejected} from '../protocol.ts';
 import {MAX_CHAT_CHARS} from '../services/match.ts';
 
 const ARROW = 'M1 0h2v1h2v1h1v1h1v2H6v1H5v1H3v1H1V5h3V3H1z';
@@ -14,6 +15,8 @@ interface FormProps {
   readonly placeholder: string;
   /** Keep the draft, but do not send it now. */
   readonly isClosed?: boolean;
+  /** Give the message back when it copies the topic. */
+  readonly rejection?: ActionRejected | null;
   readonly onSend: (text: string) => void;
 }
 
@@ -24,16 +27,24 @@ interface FormProps {
 export function ChatForm({
   placeholder,
   isClosed = false,
+  rejection = null,
   onSend,
 }: FormProps): ReactElement {
   const {texts} = useLanguage();
   const [draft, setDraft] = useState('');
+  const [sent, setSent] = useState('');
+  const [known, setKnown] = useState(rejection);
+  if (rejection !== known) {
+    setKnown(rejection);
+    if (rejection?.code === 'quotes_topic' && !draft) setDraft(sent);
+  }
 
   const send = (event: FormEvent) => {
     event.preventDefault();
     const text = draft.trim();
     if (!text || isClosed) return;
     onSend(text);
+    setSent(text);
     setDraft('');
   };
 
