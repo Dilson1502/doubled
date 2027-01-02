@@ -3,13 +3,20 @@
  * no secret may change what one of them plays.
  */
 
+import {existsSync} from 'node:fs';
+
 import {expect, test} from 'vitest';
 
 import type {ChatLine, Secrets} from '../src/protocol.ts';
 import {openMatch} from '../src/services/apply_event.ts';
 import type {MatchState} from '../src/services/game.ts';
-import {composeFootsteps, composeMusic} from '../src/services/music.ts';
+import {
+  chooseTrack,
+  listCountdown,
+  listFootsteps,
+} from '../src/services/music.ts';
 import {listCues, readPublicMatch} from '../src/services/public_match.ts';
+import {CUES, TRACKS} from '../src/services/recordings.ts';
 import {createView} from '../src/simulation/scenes.ts';
 
 const NOW = 1_800_000_000_000;
@@ -76,10 +83,11 @@ test.each(SECRETS)('nothing sounds when a secret changes: %o', (own) => {
 });
 
 test.each(SECRETS)('the music is the same for everybody: %o', (own) => {
-  const compose = (match: MatchState) =>
-    composeMusic(readPublicMatch(match), NOW, NOW + 60_000);
-  expect(compose(createMatch(own))).toEqual(compose(createMatch()));
-  expect(compose(createMatch()).length).toBeGreaterThan(0);
+  const listen = (match: MatchState) => {
+    const known = readPublicMatch(match);
+    return [chooseTrack(known), listCountdown(known, NOW, NOW + 60_000)];
+  };
+  expect(listen(createMatch(own))).toEqual(listen(createMatch()));
 });
 
 test('a secret elimination makes no sound until the meeting', () => {
@@ -168,30 +176,33 @@ test('the end of the match stops the music', () => {
   const after = createMatch({}, {ending});
   expect(listHeard(createMatch(), after)).toEqual(['victory']);
   expect(listHeard(after, after)).toEqual([]);
-  expect(composeMusic(readPublicMatch(after), NOW, NOW + 5000)).toEqual([]);
+  expect(chooseTrack(readPublicMatch(after))).toBeNull();
+  expect(listCountdown(readPublicMatch(after), NOW, NOW + 60_000)).toEqual([]);
 });
 
-test('there is calm music before a match, without a countdown', () => {
-  const notes = composeMusic(null, NOW, NOW + 60_000);
-  expect(notes.length).toBeGreaterThan(10);
-  expect(notes.some(({wave}) => wave === 'square')).toBe(false);
+test('the music is calm until the players meet', () => {
+  const choose = (phase: MatchState['view']['phase']) =>
+    chooseTrack(readPublicMatch(changeView(createMatch(), {phase})));
+  expect(chooseTrack(null)).toBe('calm');
+  expect(choose('map')).toBe('calm');
+  expect(choose('topic')).toBe('tense');
+  expect(choose('meeting')).toBe('tense');
+  expect(choose('vote')).toBe('tense');
 });
 
-test('the music does not depend on how often it is composed', () => {
+test('the last seconds of a phase sound once each', () => {
   const match = readPublicMatch(createMatch());
-  const whole = composeMusic(match, NOW, NOW + 60_000);
+  const whole = listCountdown(match, NOW + 50_000, NOW + 60_000);
+  expect(whole.map(({at}) => at)).toEqual([5, 6, 7, 8, 9]);
+  expect(whole.at(-1)?.cue).toBe('tock');
   const pieces = Array.from({length: 600}, (_, i) =>
-    composeMusic(match, NOW + i * 100, NOW + (i + 1) * 100),
+    listCountdown(match, NOW + i * 100, NOW + (i + 1) * 100),
   ).flat();
   expect(pieces.length).toBe(whole.length);
 });
 
-test('the last seconds of a phase have a beep each', () => {
-  const match = readPublicMatch(createMatch());
-  const beeps = composeMusic(match, NOW + 50_000, NOW + 60_000).filter(
-    ({wave}) => wave === 'square',
-  );
-  expect(beeps.map(({at}) => at)).toEqual([5, 6, 7, 8, 9]);
+test.each([...CUES, ...Object.keys(TRACKS)])('%s is recorded', (name) => {
+  expect(existsSync(`public/sound/${name}.mp3`)).toBe(true);
 });
 
 test('a walk has a footstep per tile', () => {
@@ -209,6 +220,6 @@ test('a walk has a footstep per tile', () => {
     started_at_ms: NOW,
     step_ms: 250,
   } as const;
-  const steps = composeFootsteps(walk, NOW, NOW + 1000);
+  const steps = listFootsteps(walk, NOW, NOW + 1000);
   expect(steps.map(({at}) => at)).toEqual([0.25, 0.5]);
 });

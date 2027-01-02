@@ -9,20 +9,19 @@ import type {LobbyView} from '../protocol.ts';
 import {
   hushMusic,
   isAudioReady,
-  playNotes,
+  keepMusic,
   unlockAudio,
 } from '../services/audio.ts';
-import type {Note} from '../services/audio.ts';
-import {playCue} from '../services/cues.ts';
+import {playCue, playTimedCues} from '../services/cues.ts';
 import type {GameState, MatchState} from '../services/game.ts';
-import {composeFootsteps, composeMusic} from '../services/music.ts';
+import {chooseTrack, listCountdown, listFootsteps} from '../services/music.ts';
 import {listCues, readPublicMatch} from '../services/public_match.ts';
 import type {PublicMatch} from '../services/public_match.ts';
 import {getSound} from '../services/sound.ts';
 
 const SECOND_MS = 1000;
-const COMPOSE_EVERY_MS = 100;
-/** Compose this much ahead, so that a slow phone does not leave gaps. */
+const PLAN_EVERY_MS = 100;
+/** Plan this much ahead, so that a slow phone does not leave gaps. */
 const AHEAD_MS = 350;
 const TOUCHABLE = 'button, a, input[type="checkbox"], [role="button"]';
 
@@ -51,7 +50,7 @@ function useTouches(match: MatchState | null): void {
       const {target} = event;
       if (!audio || !(target instanceof Element)) return;
       if (!target.closest(TOUCHABLE) || isPrivacyNeeded(latest.current)) return;
-      // Wait for the first touch to turn the synthesizer on.
+      // Wait for the first touch to turn the sound on.
       void audio.context.resume().then(() => playCue('tap'));
     };
     // Attend it before the buttons, which may remove themselves.
@@ -100,28 +99,30 @@ function useMatchSounds(match: MatchState | null, isElsewhere: boolean): void {
 
   useEffect(() => {
     if (isElsewhere) return undefined;
-    let composedUntil = 0;
+    let plannedUntil = 0;
     const timer = setInterval(() => {
       if (!isAudioReady()) return;
       const {current} = latest;
       const now = Date.now() + (current?.clockOffsetMs ?? 0);
+      keepMusic(chooseTrack(current && readPublicMatch(current)), now);
       // Start again when the clock jumps, as it does when a match opens.
-      if (composedUntil > now + AHEAD_MS) composedUntil = now;
-      const from = Math.max(now, composedUntil);
+      if (plannedUntil > now + AHEAD_MS) plannedUntil = now;
+      const from = Math.max(now, plannedUntil);
       const to = now + AHEAD_MS;
       if (from >= to) return;
-      composedUntil = to;
+      plannedUntil = to;
       const wait = (from - now) / SECOND_MS;
-      const delay = (notes: ReadonlyArray<Note>) =>
-        notes.map((note) => ({...note, at: note.at + wait}));
       const known = current && readPublicMatch(current);
-      playNotes(delay(composeMusic(known, from, to)), 'music');
+      if (known) playTimedCues(listCountdown(known, from, to), wait, 'music');
       const walk = current?.walks[current.view.own.character];
       if (walk && !isPrivacyNeeded(current)) {
-        playNotes(delay(composeFootsteps(walk, from, to)));
+        playTimedCues(listFootsteps(walk, from, to), wait);
       }
-    }, COMPOSE_EVERY_MS);
-    return () => clearInterval(timer);
+    }, PLAN_EVERY_MS);
+    return () => {
+      clearInterval(timer);
+      keepMusic(null, 0);
+    };
   }, [isElsewhere]);
 }
 
